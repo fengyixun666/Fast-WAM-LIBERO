@@ -56,8 +56,8 @@ const info = {
     "Both modes scored 9/10. Which trials changed?"
   ],
   "intro": [
-    "我对齐同一个 Optional-IDM 检查点的两种路径。左列使用首帧，右列显式预测视频。每个格子左边为外部相机，右边为腕部相机。",
-    "I matched two modes of the same Optional-IDM checkpoint. Left column uses the first frame, right generates video. Each cell contains external and wrist views."
+    "两种模式使用相同的 Optional-IDM 权重，按初始状态编号逐一对照。左列使用首帧，右列显式预测视频。每格从左到右分别为外部和腕部视角。",
+    "Both modes use the same Optional-IDM weights. The left column uses the first frame and the right generates video. Each cell contains external and wrist views."
   ],
   "bound": [
     "回放按仿真帧对齐。HELD 表示该局已经结束，画面停在最后一帧。",
@@ -116,8 +116,8 @@ const info = {
         "All 11 changed outcomes"
       ],
       "desc": [
-        "我保留了全部 6 对转好和 5 对转差。每段 6 秒，按较长一侧均匀抽帧，短侧结束后保持末帧。",
-        "I included all six gains and five losses. Each six-second excerpt samples the longer side uniformly and holds the shorter side after it ends."
+        "共 6 次由失败转为成功、5 次反向变化。每段 6 秒，按较长一侧均匀抽帧，短侧结束后保持末帧。",
+        "Six gains and five losses. Each six-second excerpt samples the longer side uniformly and holds the last frame of the shorter side."
       ]
     }
   ]

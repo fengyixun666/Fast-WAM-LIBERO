@@ -1,35 +1,41 @@
-# 我跑了 2,000 次 LIBERO 评测，为什么目录里有 2,019 段录像？
+# Fast-WAM 复现实验记录
 
 [English](engineering.md) · [项目概览](../README.md) · [评测口径](evaluation.md) · [复跑说明](reproduction.md)
 
-我先数录像，文件名里标着成功的有 1,962 段。最后我报告的是 **1,943 / 2,000，成功率 97.15%**。要解释这 19 次差异，我得把三件事放在一起看。评测器什么时候写视频，什么时候才承认一个任务已经完成，中间换一批工作进程会留下什么。
+我用上游公开权重完成了 LIBERO 四套件评测，另外对照了两条推理路径、去噪步数和重规划间隔。下表摘自主评测结束时的汇总日志，数值为各套件的成功率（%）。
 
-这次我用的是 Fast-WAM 公开权重。模型、注意力掩码、视觉缓存、编译推理和常驻评测进程来自上游。我负责搭建仿真环境、设计和执行对照、分段计时、核对结果。复盘时我沿着调用顺序查了五处问题，每次先确认程序最后成功做完了哪一步。
+```text
+=== Results Table ===
+libero_spatial libero_object libero_goal libero_10 Overall
+         97.40         99.80       96.60     94.80   97.15
+```
 
-## 1　安装成功，解释器却找不到 LIBERO
+评测、续跑与计时记录整理如下。录像索引和同编号试次的配对分析是在实验结束后补做的。模型、掩码、KV 复用、编译路径及常驻评测进程来自上游。
 
-环境里已经有 LIBERO 的安装记录，执行 `import libero.libero` 却抛出 `ModuleNotFoundError: No module named 'libero'`。此时仿真器还没开始初始化，我先把检查范围收到了 Python 的模块查找过程。
+## 1　LIBERO 的可编辑安装
 
-我打开可编辑安装生成的查找器，发现普通包映射和命名空间映射都是空的。再看 [LIBERO 的安装脚本](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e3132a39270c3a13ebe37270a43ece2a01/setup.py#L14-L18)，它调用 `find_packages()`。这个版本最外层的 `libero/` 没有 `__init__.py`，内层 `libero/libero/` 才有。只要仓库根目录在模块搜索路径中，Python 就能按命名空间包找到外层目录。而这次生成的查找器没有把源码映射进去。
+安装记录中已有 LIBERO，但 `import libero.libero` 仍报 `ModuleNotFoundError: No module named 'libero'`。错误发生在仿真器初始化之前。
 
-我保留上游源码，在已经装好依赖的独立环境中，用运行评测的同一个解释器重新注册可编辑包。
+可编辑安装生成的查找器里，普通包和命名空间的映射都为空。[LIBERO 的安装脚本](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e3132a39270c3a13ebe37270a43ece2a01/setup.py#L14-L18) 调用 `find_packages()`，该版本外层 `libero/` 目录没有 `__init__.py`，内层 `libero/libero/` 才有。兼容安装方式通过 `.pth` 将仓库根目录加入模块搜索路径，Python 就能解析外层命名空间。
+
+在依赖已准备好的实验环境中，使用运行评测的同一个解释器重新安装。
 
 ```bash
 python -m pip install --no-deps --no-build-isolation \
   --config-settings editable_mode=compat -e "$LIBERO_ROOT"
 ```
 
-我检查了生成的 `.pth` 文件，又离开源码目录重试导入。这样能排除当前工作目录恰好把包暴露给 Python 的情况。这次报错位置变了，程序已经进入 [LIBERO 的配置初始化](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e3132a39270c3a13ebe37270a43ece2a01/libero/libero/__init__.py#L5-L35)，开始尝试写配置文件。新报错说明包查找问题已经解决，接下来要检查配置目录的写权限。
+在源码目录外重试导入，程序已进入 [LIBERO 的配置初始化](https://github.com/Lifelong-Robot-Learning/LIBERO/blob/8f1084e3132a39270c3a13ebe37270a43ece2a01/libero/libero/__init__.py#L5-L35)，随后才遇到配置目录写权限问题。离开源码目录做这一步，可以排除当前目录恰好使包可见的情况。
 
-后来迁移工作目录时，我同步更新了两个可编辑包的映射、仿真资产路径和自检脚本定位工程根目录的方式。四套任务集能加载，环境能推进五个空动作，我也检查了离屏渲染出来的相机画面。到这里能确认导入、资产和渲染正常，策略的编译路径还没测到。换一版打包工具后，这个兼容选项是否仍有必要，得重新看实际生成的映射。
+工作目录迁移后，需同步更新可编辑安装、仿真资产和自检脚本中的项目路径。环境自检覆盖四个套件、五个空动作和离屏相机渲染。首次调用策略还会触发编译，需要另测。
 
-## 2　仿真走完了 30 步，第一次调用策略就停了
+## 2　第 31 步的缓存写入错误
 
-视觉专家、动作专家和统计量已经加载，仿真进度条也在走。到了第 31 步，程序报文件系统只读，路径末尾是 `.triton`。为什么恰好是这一步？
+仿真运行到第 31 步时，写入 `.triton` 目录触发了只读文件系统错误。此时模型与统计量都已加载。
 
-我把[仿真配置](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/configs/sim_libero.yaml#L22-L38)中的 `num_steps_wait=30` 和[单局循环](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/experiments/libero/eval_libero_single.py#L498-L516)对上，才发现前 30 步每次发完空动作就直接进入下一轮循环。直到进度条第 31 步，动作队列才第一次请求模型预测，触发编译。这里的数字恰好标出了代码路径的切换点。
+[仿真配置](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/configs/sim_libero.yaml#L22-L38) 中 `num_steps_wait=30`。[单局循环](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/experiments/libero/eval_libero_single.py#L498-L516) 在前 30 步发送空动作，等待场景稳定。第 31 步第一次请求策略预测，才需要写入编译缓存。
 
-我把 Triton、Inductor 缓存重定向到可写的实验目录，单独设置了 Matplotlib 的配置位置。为了复跑时更容易检查，我把这些目录放到同一个运行目录下面，并在导入仿真组件前指定 EGL。
+修复时将 Triton、Inductor 和 Matplotlib 的缓存或配置目录指向可写的实验目录。下例中的 `RUN_DIR` 需要提前指定。
 
 ```bash
 export MUJOCO_GL=egl
@@ -39,67 +45,75 @@ export MPLCONFIGDIR="$RUN_DIR/cache/matplotlib"
 mkdir -p "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR" "$MPLCONFIGDIR"
 ```
 
-我重跑 Spatial 的任务 0，单局成功。原始任务记录的总用时是 **102.10 秒**。首次请求占了进度条上很长的一段等待时间，但任务计时还包含仿真等工作。我没有把 102.10 秒当成纯编译时长，也没有把这次冒烟运行算入 4,200 条对照记录。
+重跑 Spatial 任务 0 后，单局评测通过。任务日志耗时 **102.10 秒**，包括首次编译和仿真执行。这次环境验证没有计入 4,200 条实验记录。
 
-现在运行 `python -m tools.plan_libero --preset smoke` 可以查看实际要传给评测器的等待步数和编译开关。它只打印命令。缓存目录能否写入，仍需在装好上游代码的环境里走到首次真实预测。
+运行 `python -m tools.plan_libero --preset smoke` 可查看等待步数和编译开关。要验证缓存能否写入，需在上游环境中实际跑到首次预测。
 
-## 3　从单进程切到多进程，续跑的粒度暴露了出来
+## 3　从单进程切换到四进程续跑
 
-我先用一个进程跑每任务 50 局的正式评测，完成四个任务后，切到四个进程共用原来的结果目录。启动日志里同时出现“已完成 4 个任务”和“队列里有 40 个任务”。如果直接相加，任务总数也对不上。我沿着落盘顺序核对了三处源码。
+主评测按任务存档。单进程运行时已完成 4 个任务，切换到 4 个进程后沿用原结果目录。以下为 12 月 10 日切换前后的调度日志节选。
 
-| 我检查的位置 | 中断时会留下什么 |
+```text
+[2026-12-10 07:00:07] completed=4/40 pending=35 active_workers=1
+[2026-12-10 07:00:20] completed=4/40 pending=40 active_workers=4
+[2026-12-10 07:02:20] completed=4/40 pending=32 active_workers=4
+```
+
+新进程启动时，队列包含全部 40 个任务。工作进程取到任务后再检查结果文件，所以 `pending=40` 包含了已完成的 4 个任务。最终 4 个进程共跳过 4 个任务，完成剩余 36 个。
+
+| 评测器源码 | 文件写入与续跑规则 |
 |---|---|
 | [单局循环](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/experiments/libero/eval_libero_single.py#L629-L657) | 每结束一局，就可能已经保存一份 MP4。 |
 | [任务结果写入](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/experiments/libero/eval_libero_single.py#L766-L791) | 整个任务完成后，先写临时文件，再原子替换为最终 JSON。 |
 | [工作进程循环](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/experiments/libero/eval_libero_single.py#L812-L828) | 领到任务后才检查结果文件。已经完整落盘的任务可以跳过，进行到一半的任务则会从首局重新开始。 |
 
-这解释了为什么单看队列长度判断不了还剩多少工作。我把录像按套件、任务和试次编号分组。所有重复记录都落在 **Spatial 任务 4 的第 0–18 号试次**。19 对文件的成功标记全部相同，其中 11 对长度不同。比如试次 16 的两份录像分别有 131 和 120 帧。若用文件哈希或视频长度去重，至少这一对会被漏掉。
+**录像为什么多出 19 段？** 切换前，Spatial 任务 4 已保存试次 0–18 的录像，整项任务的 JSON 尚未写出。续跑时该任务从试次 0 重新开始，前 19 个编号各留下两份录像。两批文件均标为成功，其中 11 对帧数不同。
 
-我给每条结果加上实验组，采用 `(run, suite, task_id, trial_id)` 作为唯一键。每个任务的成功编号和失败编号必须互斥，两者合起来刚好覆盖该任务全部试次。计分只使用完整的任务结果。另做视频帧数审计时，我才从符合该局结果标记的录像中取文件名时间较新的一份。
+**主评测在结束时就已按任务 JSON 统计，成功 1,943 轮。** 下表把原始成绩与后续录像索引统计并列，说明直接按文件名计数会带来多大偏差。
 
 | 统计口径 | 成功 | 总数 | 比例 |
 |---|---:|---:|---:|
-| 直接读取全部录像文件名中的成功标记 | 1,962 | 2,019 | 97.18% |
-| 按完整任务记录统计实际试次 | 1,943 | 2,000 | 97.15% |
+| 录像文件标签，含重复记录 | 1,962 | 2,019 | 97.18% |
+| 主评测任务结果 | 1,943 | 2,000 | **97.15%** |
 
-这次总体比例看起来只差约 0.03 个百分点，但每个任务的权重已经变了。[逐任务表](../data/tasks.csv)里的 `main,libero_spatial,4` 实际是 **47/50**，失败编号为 19、20、27。若把多出来的成功录像算进去，同一任务就贡献了 69 个样本，其他任务却都只有 50 个。
+两种统计只差约 0.03 个百分点，但直接按录像计数会把 Spatial 任务 4 的权重从 50 轮放大到 69 轮。该任务在[任务结果表](../data/tasks.csv)中为 **47/50**，失败编号为 19、20 和 27。
 
-我为每种配置分别指定输出目录。上游[检查旧结果的函数](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/experiments/libero/eval_libero_single.py#L708-L710)按文件名匹配，无法凭文件名确认旧权重、调度偏移和重规划长度是否与当前配置相同。这个仓库的[校验程序](../fastwam_eval/records.py)会拒绝重复任务键和不完整的试次计数。两份表可以复算计分和重复试次。帧数相同的文件是否逐帧一致，需要回到原始视频核验。
+复跑不同配置时应使用独立输出目录。[检查旧结果的函数](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/experiments/libero/eval_libero_single.py#L708-L710) 只按文件名匹配，不能核对已有文件的权重、采样偏移和重规划间隔。[校验程序](../fastwam_eval/records.py) 会检查任务编号与试次数，后续复核按 `(run, suite, task_id, trial_id)` 对齐。
 
 ![按套件复核四个成功样本的首末帧](../assets/media/suites.jpg)
 
-我保留了[逐条录像索引](../data/recordings.csv)。运行 `python -m tools.audit_recordings` 会列出重复键并与主实验结果交叉核对。
+运行 `python -m tools.audit_recordings` 可比较[录像索引](../data/recordings.csv)与任务表，列出所有重复编号和相应帧数。帧数一致也不能证明内容逐帧相同。
 
-## 4　我还没改编译参数，显存报错的那一组已经跑通了
+## 4　Optional-IDM 显存报错与计时范围
 
-有一次 Optional-IDM 测速在编译后的视觉预填充预热时显存不足。还有一次失败发生得更早，模型尚在构建。两个堆栈到达的位置不同，我把它们分开排查。
+两条显存溢出日志对应不同阶段。一次发生在模型构建期间，另一次出现在编译后视觉预填充的预热阶段。
 
-我怀疑图捕获的额外内存需求，于是把自己的分段计时代码与[上游 IDM 实现](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/src/fastwam/models/wan22/fastwam_idm.py#L539-L550)逐项对照。IDM 路径指定了 `fullgraph=True`，没有像[原生动作路径](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/src/fastwam/models/wan22/fastwam.py#L1098-L1117)那样额外请求 `reduce-overhead`。我后来把 IDM 分段计时的编译选项改成与上游一致。
+[上游 IDM 实现](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/src/fastwam/models/wan22/fastwam_idm.py#L539-L550) 使用 `fullgraph=True`，[原生动作路径](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/src/fastwam/models/wan22/fastwam.py#L1098-L1117) 还指定了 `reduce-overhead`。本地分段计时脚本后来对齐了上游 IDM 配置。运行记录显示，**这次修改之前，重试已经成功并写出测量结果**。两次尝试没有控制可用显存，现有记录无法确定是哪项变化让重试通过。
 
-重新查任务日志和测量文件的时间后，我发现成功重试发生在这次代码修改**之前**。因此这次修改不能解释那次恢复。两次尝试的可用显存也没有做受控对照，保留下来的最新版计时脚本无法单独证明历史上每个测量阶段究竟用了哪些编译参数。
+### 为什么有两种加速比？
 
-同样的谨慎也适用于加速比。我在原版权重上测十步 Euler 去噪，每项先预热五次，再用 CUDA Event 计时二十次并取均值。无缓存的核心基线已经拿到首帧 VAE 编码，每一步仍会重算视觉专家。缓存路径的核心时间则由分别测量的视觉预填充均值与动作循环均值相加得到。
+原版模型固定 10 步 Euler 去噪，每项预热 5 次，再用 CUDA Event 测量 20 次并取均值。无缓存基线已经拿到首帧 VAE 编码，但每步都会重算视觉专家。缓存路径的核心时间取视觉预填充和动作循环两项独立计时均值之和。
 
-| 我测的范围 | 基准 | 对照 | 加速比 |
+| 测量范围 | 基准 | 对照 | 加速比 |
 |---|---:|---:|---:|
 | 即时执行下引入视觉 KV 复用 | 850.69 ms | 468.34 ms | 1.82× |
 | 对已经使用 KV 的核心计算开启编译 | 468.34 ms | 75.78 ms | 6.18× |
 | 单独比较动作循环的编译前后 | 426.20 ms | 59.57 ms | 7.16× |
 | 文本已编码、两边均复用 KV 的整次模型调用 | 484.85 ms | 92.38 ms | 5.25× |
 
-**11.23×** 来自 850.69 和 75.78 两个核心时间，计算使用[未舍入的均值](../data/timing.csv)。如果把 1.82 乘以 7.16，后一个比值就漏掉了视觉预填充。对于已经缓存文本的模型调用，我会报 **5.25×**。这些计时没有隔离 CUDA Graph 重放本身的贡献，也没有覆盖完整仿真控制循环。
+**11.23×** 对应核心计算从 850.69 降至 75.78 ms。**5.25×** 对应预编码文本下的模型调用，两端均已复用 KV。前者同时计入视觉复用和编译的收益。比值按[未舍入的均值](../data/timing.csv)计算，均不含仿真器执行，也未单独测量 CUDA Graph 重放的贡献。
 
-现在仓库里的[独立测速工具](../tools/profile_latency.py)测整次模型调用。默认执行 `python -m tools.profile_latency --variant optional-idm` 只会列出计划。历史分段计时和后来整理的工具有各自的测量范围。
+仓库内的[测速工具](../tools/profile_latency.py)测量完整模型调用。执行 `python -m tools.profile_latency --variant optional-idm` 默认只打印运行计划。
 
-## 5　同一任务都是 9/10，两条策略却各自输在不同的一局
+## 5　同权重对照与试次配对
 
-我最初把 **92.38 ms** 和 **424.31 ms** 放在一起比较。前者来自原版检查点，后者来自 Optional-IDM。要回答同一套参数显式生成未来视频要付出多大代价，我还需要另一个基准。
+原版模型调用为 **92.38 ms**，Optional-IDM 显式视频路径为 **424.31 ms**。这两个数字对应不同权重。为了比较同一个模型的两种推理方式，我把权重固定为 Optional-IDM，采样偏移固定为 1。
 
-我固定 Optional-IDM 权重和 shift 1，在 Goal 与 Long 共 200 个相同初始化编号上比较[两条推理路径](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/src/fastwam/models/wan22/fastwam_optional_idm.py#L77-L120)。独立测速中，编译并预先编码文本后，模型调用均值分别是 **132.19 和 424.31 ms**，后者耗时约为前者的 **3.21 倍**。在仿真评测里，慢路径还要把预测画面解码用于可视化。
+在 Goal 和 Long 上，[两条推理路径](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/src/fastwam/models/wan22/fastwam_optional_idm.py#L77-L120) 分别完成 **192/200 和 193/200**。独立计时中，编译并预编码文本后，平均调用耗时分别为 **132.19 和 424.31 ms**，后者是前者的 **3.21 倍**。仿真执行还包含视频解码等额外工作。
 
-Long 任务 6 最能说明逐局配对的价值。两条路径都是 9/10。首帧路径只输在试次 9，生成视频的路径只输在试次 2。把两套任务合起来看，生成视频挽回了 6 次失败，同时丢掉了原先成功的 5 次，最终是 **192/200 → 193/200**。我能量出明显的计算代价，成功率则只差一局。要判断这点差异是否可靠，还需要重复实验并单独检查更难的任务子集。
+逐试次配对显示，Long 任务 6 的两条路径都是 9/10。首帧路径只在试次 9 失败，生成视频的路径只在试次 2 失败。合并两个套件，显式视频路径有 6 次转好、5 次转差。净差只有 1 次，需要更多重复实验才能判断收益是否稳定。
 
-我在五步去噪对照中还碰到了另一个口径问题。四套件预跑平均每任务 **81.54 秒**，五步组只跑了 Goal 和 Long，平均 **88.34 秒**。把预跑也筛到这两个套件后，基线变成 **92.91 秒**，快慢关系反了。任务用时还受每局实际长度影响，所以我用相同子集比较成功数，用单独测出的 **92.38 → 62.69 ms** 说明模型延迟变化。
+**计时比较还要统一任务集合。** 默认配置的四套件预跑平均每任务 81.54 秒，5 步去噪只测了 Goal 和 Long，平均 88.34 秒。把默认配置也限定在这两个套件后，基线为 92.91 秒。由于实际轨迹长度也影响任务总时间，模型调用延迟另用独立计时的 **92.38 → 62.69 ms** 表示。
 
 [![同一白杯任务下的两个结果翻转](../assets/media/paired.gif)](../assets/media/mug-pudding.mp4)
 
@@ -114,4 +128,4 @@ python -m tools.explore
 python -m unittest discover -s tests
 ```
 
-我把逐局对照做成了[离线浏览页](../tools/explore.py)。生成后打开 `outputs/report.html`，默认就是 Optional-IDM 的同权重比较。切换到 Long，在任务 6 这一列能找到上面一胜一负的两局。[测试](../tests/test_explorer.py)把页面中的结果矩阵与[统计模块](../fastwam_eval/metrics.py)逐组核对。以上命令只读取公开结果，不需要加载仿真环境或模型权重。
+打开 `outputs/report.html`，选择 Long，查看任务 6 的试次 2 和 9。图中每列代表任务，每行代表同一初始化编号。

@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Engineering log](docs/engineering.md) · [Video index](docs/media.md) · [Attention paths](docs/architecture.md) · [Reproduction guide](docs/reproduction.md)
 
-I evaluated released Fast-WAM weights across **40 tasks and 2,000 rollouts**, reaching **97.15%** success. I then asked a narrower question with a switchable checkpoint. When the policy generates future video before predicting actions, which tasks does it solve differently, and what does the extra computation cost?
+I reproduced the four LIBERO suites with released Fast-WAM weights, reaching **1,943 successes in 2,000 trials (97.15%)**. A separate comparison uses the same Optional-IDM checkpoint for both inference paths to measure what explicit video generation costs and which outcomes change.
 
 <p align="center">
   <a href="assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="White mug and chocolate pudding. Rows are initializations 2 and 9. The two modes fail on opposite trials."></a>
@@ -12,52 +12,59 @@ I evaluated released Fast-WAM weights across **40 tasks and 2,000 rollouts**, re
 
 [All 11 changed pairs · 66 s](assets/media/changes.mp4) · [Mug and pudding](assets/media/mug-pudding.mp4) · [Full moka pot comparison](assets/media/moka-pots.mp4) · [Prediction and simulator](assets/media/prediction.mp4)
 
-## Both modes scored 9/10 on the same task. They failed different trials.
+## Two 9/10 scores, two different failures
 
-I kept the Optional-IDM checkpoint, sampling shift and initialization indices fixed. The task above requires placing the white mug on the plate and the chocolate pudding to its right. Two matched cases disappear in the average.
+Long task 6 requires placing the white mug on the plate and the chocolate pudding to its right. The two modes used the same ten initialization indices. Each failed once.
 
 - **Trial 2** succeeded with first-frame conditioning. The generated-video path reached the 700-step limit.
 - **Trial 9** reversed that outcome. The generated-video path succeeded and the first-frame path timed out.
 
-I repeated the pairing across all 200 Goal and Long trials. With video generation, **six failures became successes and five successes became failures**. In a separate cached-text benchmark on one A800, the mean model call rose from 132.19 to 424.31 ms.
+Across 200 matched Goal and Long trials, video generation turned **six failures into successes and five successes into failures**. The other 189 outcomes stayed the same.
 
 ![A matched outcome matrix for 200 rollouts with a separate latency comparison](assets/overview.svg)
 
-The net difference was one success, from 192 to 193, at **3.21× the measured call latency**. Compiler settings also differed between execution paths. I would need further seeds and task-stratified tests to identify consistent benefits.
+The two modes completed **192/200 and 193/200 trials**. In a separate A800 benchmark with pre-encoded text, the mean call times were 132.19 and 424.31 ms. The video path took **3.21× as long**. Compilation settings also differed between the two paths. A net gain of one trial is insufficient to establish a reliable improvement.
 
-## How I verified the main result
+## Main LIBERO evaluation
 
-I used the original checkpoint and 50 initializations per task. The top and bottom rows show the first and last recorded views of one successful example per suite. The numbers aggregate each full suite.
+The original Fast-WAM checkpoint ran on four suites with ten tasks per suite and 50 trials per task. The images show the first and last recorded frames of one successful trial per suite. Each column reports the full 500-trial result.
 
 ![Examples from Spatial, Object, Goal and Long](assets/media/suites.jpg)
 
-I found **2,019 videos** for a 2,000-rollout benchmark. A task had saved individual videos before a change in worker count. Continuing the evaluation left duplicate recordings for 19 Spatial task 4 trials. I checked the task results by suite, task and trial index and counted **1,943 / 2,000**. I report the 400 pilot and 1,800 ablation rollouts separately.
+Long accounted for **26 of the 57 failures**. The main score comes from completed task records. The 400 pilot trials and 1,800 ablation trials are reported separately.
 
-[Trial IDs and outcomes](data/tasks.csv) · [From import failures to parallel restarts](docs/engineering.md) · [Scoring protocol](docs/evaluation.md)
+[Task results](data/tasks.csv) · [Run history and restart behavior](docs/engineering.md) · [Scoring protocol](docs/evaluation.md)
 
-### Three failures that changed my procedure
+### Reproduction issues
 
-| Symptom | How I traced it |
+| Symptom | Diagnosis and verification |
 |---|---|
-| LIBERO was installed but the interpreter could not import it | I found an empty editable-package mapping. I switched to compatibility mode and verified import from outside the source tree, then checked offscreen rendering. |
-| A read-only cache failed at step 31 | The first 30 steps settle the scene. The next step enters compiled policy inference. I moved Triton and Inductor caches to writable paths and reran one Spatial task. |
-| Five denoising steps initially looked slower than ten | I had compared two suites with a four-suite average. On Goal and Long alone, mean time per task changed from 92.91 to 88.34 seconds. Separate model profiling removed rollout length from the comparison. |
+| LIBERO installed but import failed | The editable installer generated an empty package mapping. Compatibility mode restored imports outside the source tree. All four suites loaded and offscreen rendering passed. |
+| Read-only cache error at step 31 | The first 30 steps settle the scene. Step 31 triggers policy compilation. Moving the Triton and Inductor caches to writable directories allowed the Spatial smoke test to finish. |
+| Task times covered different suites | Restricting both runs to Goal and Long gives 92.91 seconds per task at ten steps and 88.34 at five. Model latency was measured separately. |
 
-Run `python -m tools.audit_recordings` on the [video index](data/recordings.csv) to reproduce all 19 duplicate keys. Eleven of those pairs had different frame counts.
+<details>
+<summary>Run history · Why 2,000 trials produced 2,019 videos</summary>
 
-## Three comparisons with different baselines
+The evaluator saves videos after each trial and writes a task result after all 50 trials. Before the switch to four workers, Spatial task 4 had already produced 19 videos. The task restarted at trial 0, leaving two recordings for each index from 0 to 18. The original score was computed from the task records.
 
-| What I changed | What I timed | Mean on one A800 |
+[Recording index](data/recordings.csv) · [Audit script](tools/audit_recordings.py)
+
+</details>
+
+## Inference latency and ablations
+
+| Configuration change | Measurement | Mean on one A800 |
 |---|---|---:|
 | Repeated vision → KV reuse and compilation | Original checkpoint, 10 steps, visual and action core | 850.69 → 75.78 ms |
 | Eager → compiled, KV reused in both | Original checkpoint, cached-text model call | 484.85 → 92.38 ms |
 | First frame → generated video | One Optional-IDM checkpoint, cached-text model call | 132.19 → 424.31 ms |
 
-The **11.23×** core ratio combines caching and compilation. The **5.25×** model-call ratio starts from a baseline already using KV reuse. Both exclude simulation. I varied denoising steps and replanning intervals in separate comparisons, keeping the evaluation subset consistent.
+The **11.23×** core ratio combines caching and compilation. The **5.25×** model-call ratio starts from a baseline that already uses KV reuse. Both exclude simulation. The sweeps below vary denoising steps and replanning intervals separately.
 
 ![Denoising steps and replanning intervals on 200 matched Goal and Long trials](assets/tradeoffs.svg)
 
-## How far ahead was the model evaluated?
+## Forecasts and simulator observations
 
 <p align="center">
   <a href="assets/media/prediction.mp4"><img src="assets/media/prediction.gif" width="510" alt="Two moka pots on the stove. Prediction above, simulation below."></a>
@@ -65,7 +72,7 @@ The **11.23×** core ratio combines caching and compilation. The **5.25×** mode
 
 *Long task 8, trial 5. Top row is predicted video. Bottom row is the simulator. Each row contains the external and wrist views.*
 
-I traced frame alignment in the evaluator. With ten actions executed before replanning and a stride of four, each full clip compares the current frame and observations after actions four and eight. The **30.55 dB** clip average includes the current frame. Concatenating windows shows a sequence of short forecasts. I used the simulator's success predicate for task completion.
+The policy replans after ten actions. With a stride of four, each full evaluation window contains the current image and observations after actions four and eight. The **30.55 dB** clip average includes the current image. The simulator determines task completion.
 
 ## Recompute the tables and explore failure cases
 
@@ -73,6 +80,7 @@ Use Python 3.10+ from the repository root. These commands need only the standard
 
 ```bash
 python -m fastwam_eval
+python -m tools.audit_recordings
 python -m tools.explore
 python -m tools.attention_mask --layers 2 --open-current
 python -m unittest discover -s tests
@@ -82,4 +90,4 @@ python -m unittest discover -s tests
 - Open [showcase.html](showcase.html) in a local copy of the repository for the video gallery.
 - The [command planner](tools/plan_libero.py) and [model profiler](tools/profile_latency.py) default to previews. Running new experiments requires the [upstream environment and weights](docs/reproduction.md).
 
-I used the [upstream Fast-WAM](https://github.com/yuantianyuan01/FastWAM) architecture, checkpoints, KV reuse and compiler paths. My work covers environment setup, experiment design and execution, profiling, auditing and visualization. I used AI assistance for implementation and debugging. [Provenance](PROVENANCE.md) · [Paper](https://arxiv.org/abs/2603.16666)
+The [upstream Fast-WAM project](https://github.com/yuantianyuan01/FastWAM) provides the model, weights, KV reuse and compiler paths. I worked on simulation setup, ablations, latency profiling and outcome validation. [Contributions and sources](PROVENANCE.md) · [Paper](https://arxiv.org/abs/2603.16666)

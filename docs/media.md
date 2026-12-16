@@ -2,17 +2,17 @@
 
 [中文首页](../README.md) · [English](../README_EN.md) · [工程复盘](engineering.zh-CN.md) · [Local player](../showcase.html)
 
-我按任务、试次编号和模式查找同一初始化条件下的不同结局。这里特意挑出有分歧的案例，完整分布以 [200 对记录](../data/tasks.csv) 为准。
+下列录像按套件、任务和初始化编号配对，展示两条路径结果不同的试次。完整的 [200 对记录](../data/tasks.csv) 也包含结果相同的试次。
 
-I selected examples where the outcomes differed. The [full table](../data/tasks.csv) includes unchanged outcomes too. Each MP4 is silent and re-encoded from the evaluation output.
+These clips pair runs by suite, task and initialization index. The [full table](../data/tasks.csv) includes unchanged outcomes. All MP4s are silent and re-encoded from the evaluation output.
 
 ## 全部 11 对结果翻转 / All 11 changed outcomes
 
 [打开 66 秒逐局对照 / Play the 11-pair reel](../assets/media/changes.mp4)
 
-我把两种推理路径给出不同成败结果的 **全部 11 对** 放进这段对照。每对取 6 秒，画面左侧是首帧路径，右侧是显式视频路径。每侧内含外部与腕部视角。进入本地播放器可以按下表跳转到指定一局。
+200 对试次中有 11 对结果不同，全部收录在这段视频中。每对 6 秒。左列为首帧模式，右列为显式生成视频模式。每个格子同时显示外部视角和腕部视角。本地播放器支持按下表跳转。
 
-I matched all 200 initialization keys, then selected every pair with a different binary outcome. The remaining 189 pairs contain 187 shared successes and two shared failures. Each six-second chapter samples 144 positions uniformly along the longer rollout in that pair, including its endpoints. I hold the final frame of the shorter side once it ends. The last two columns give the simulator outcome and original frame count, before sampling.
+Of the 200 matched trials, 11 changed outcome, 187 succeeded in both modes, and two failed in both. Each six-second chapter samples 144 positions uniformly along the longer rollout, including both endpoints. The shorter side holds its last frame. The table gives the outcome and original frame count for each mode.
 
 | Start | Suite | Task | Trial | Short label | First frame | Video + action |
 |---|---|---:|---:|---|---:|---:|
@@ -34,7 +34,7 @@ I matched all 200 initialization keys, then selected every pair with a different
 
 [查看逐步仿真对照 / Play all 700 recorded steps](../assets/media/mug-pudding.mp4)
 
-我用白杯入盘、布丁放到盘子右侧这个任务核对两种模式。前半段看起来都能移动杯子，结果却在第二件物体上出现分歧。我保留了所有失败帧，没有根据某一帧推断遮挡或接触力是根因。
+任务要求把白杯放到盘子上，再把巧克力布丁放到盘子右侧。两种模式都能移动白杯，后续动作出现分歧。录像保留了完整失败过程，单凭画面无法判断遮挡或接触力是否导致失败。
 
 ## 02　双壶上灶 / Two moka pots
 
@@ -42,7 +42,7 @@ I matched all 200 initialization keys, then selected every pair with a different
 
 [打开四路对照 / Play the paired rollouts](../assets/media/moka-pots.mp4)
 
-试次 4 中，首帧模式下第一只壶在炉边倾斜，第二只仍在原位。试次 8 中，生成视频的路径移动了第一只壶，第二只仍留在桌面。我选择这两局，是因为它们把失败发生在第一个子任务还是第二个子任务区分开了。
+试次 4 中，首帧模式下第一只壶在炉边倾斜，第二只仍在原位。试次 8 中，显式视频路径把第一只壶放到了炉上，第二只仍在桌面。
 
 ## 如何读这两段录像 / How to read the grid
 
@@ -55,7 +55,7 @@ I matched all 200 initialization keys, then selected every pair with a different
 
 两列都用 Optional-IDM 权重。每个格子左侧是外部相机，右侧是腕部相机。视频按仿真动作序号对齐，24 帧/秒。最初 30 步等待没有录入。提前结束的一侧保留末帧并标注 HELD。编号从 0 开始。
 
-I paired the two modes by suite, task and initialization index. The inputs were not required to be pixel-identical. The grid preserves 24 frames per second from the simulator exports, excluding the 30 settling steps. Each view is recorded before the next action. Success comes from the saved environment result. A held final frame keeps the two columns aligned without adding a simulated action. The homepage GIF samples more densely during the overlapping part of the two runs.
+The two modes share suite, task and initialization indices. Initial images can differ slightly. Each grid preserves 24 frames per second, excluding the 30 settling steps. The evaluator records the view before each action and takes the outcome from the environment. HELD marks the shorter episode’s final frame. The homepage GIF samples more densely while both episodes are active.
 
 ## 03　模型预测与仿真 / Prediction and observation
 
@@ -65,7 +65,7 @@ I paired the two modes by suite, task and initialization index. The inputs were 
 
 上排为预测，下排为模拟器观测。完整窗口按当前、动作 4、动作 8 的顺序排列，末尾窗口可能较短。此视频与上面特意选出的翻转样本分开。
 
-I retained all 116 frames of this separate visualization at 8 fps. A clip starts with the current frame and includes up to two future observations. The [PSNR protocol](evaluation.md) specifies how those windows are weighted.
+This visualization contains 116 frames at 8 fps. A clip begins with the current frame and includes up to two future observations. See the [PSNR protocol](evaluation.md) for the weighting of these windows.
 
 ## 04　主实验样本 / Original checkpoint
 
@@ -73,4 +73,4 @@ I retained all 116 frames of this separate visualization at 8 fps. A clip starts
 
 从左至右依次为 Spatial 0、Object 7、Goal 3、Long 8，每个取试次 0。上排是开始，下排是录像结束。每列上方的数字覆盖该套件全部 500 次。
 
-All four examples are successful main-checkpoint trials. I use the task JSON for the label because the simulator can report success after the last recorded camera frame.
+All four examples are successful main-checkpoint trials. The outcome label comes from the task JSON because the simulator can report success after the last recorded frame.
