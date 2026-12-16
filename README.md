@@ -1,69 +1,85 @@
-# Fast-WAM on LIBERO
+# Fast-WAM 复现与推理分析 · LIBERO
 
-[中文](README_CN.md) · [Evaluation protocol](docs/evaluation.md) · [Reproduction guide](docs/reproduction.md) · [Attention paths](docs/architecture.md) · [Upstream](https://github.com/yuantianyuan01/FastWAM)
+[English](README_EN.md)  ·  [工程复盘](docs/engineering.zh-CN.md)  ·  [实验录像](docs/media.md)  ·  [模型结构](docs/architecture.md)  ·  [复现指南](docs/reproduction.md)
 
-**1,943 successes in 2,000 rollouts (97.15%).** This independent reproduction uses released Fast-WAM weights. It investigates a narrower question with a second, switchable checkpoint. How often does generating future frames change the outcome of a manipulation task, and what does it cost at inference time?
+我用公开权重在 LIBERO 上跑了 **40 个任务、2,000 轮评测，成功率 97.15%**。随后我想回答一个问题：如果让模型先生成未来画面，再预测动作，多花的计算时间能换来哪些成功？
 
-![Paired LIBERO outcomes. Of 200 matched trials, six improved, five regressed and 189 stayed the same. Cached-text model latency was 132.19 ms vs 424.31 ms.](assets/overview.svg)
+<p align="center">
+  <a href="assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="白杯与布丁任务中，两条推理路径在试次 2 和 9 上的结果正好相反。点击查看完整对照。"></a>
+</p>
 
-## Inspect the evidence
+*Long 任务 6。左列只用首帧，右列显式预测视频。每个格子内是外部和腕部视角。两行分别取初始化编号 2 和 9。动图抽帧加速，HELD 表示该局已结束并停在最后一帧。*
 
-Python 3.10+ and the standard library are sufficient. Run from the repository root.
+[全部 11 对翻转 · 66 秒](assets/media/changes.mp4)  ·  [白杯与布丁 · 四路对照](assets/media/mug-pudding.mp4)  ·  [双壶上灶 · 完整四路对照](assets/media/moka-pots.mp4)  ·  [预测与仿真画面](assets/media/prediction.mp4)
+
+## 两种模式都拿到 9/10，输的却是不同的一局
+
+我在同一个 Optional-IDM 检查点上切换两条路径，固定采样偏移和初始化编号。上面这个任务要求先把白杯放到盘子上，再把巧克力布丁移到盘子右侧。两种模式各成功九次。如果只看均值，我会漏掉两条重要记录。
+
+- **试次 2**　首帧路径完成，显式视频路径耗尽 700 步。
+- **试次 9**　结果反过来。显式视频路径完成，首帧路径耗尽 700 步。
+
+我把同样的核对方法扩展到 Goal 和 Long 的 200 个试次。显式视频路径有 **6 轮由失败转为成功，5 轮反向变化**。在单张 A800 上独立计时，预编码文本时，模型调用均值从 132.19 增至 424.31 ms。
+
+![逐局对照矩阵和单独测得的模型调用延迟](assets/overview.svg)
+
+这组样本中，成功数从 192 变为 193，调用耗时约为原来的 **3.21 倍**。两条路径的编译选项有差异。要把差异归因到某类任务，还需要更多随机种子和分层实验。
+
+## 我怎样复核主实验
+
+我用原版 Fast-WAM 检查点，每个任务取 50 个初始状态。下图每列选一个成功样本，上下是首帧和最后一帧。表头数字统计整个套件。
+
+![四个套件各取一个成功案例，比较仿真首帧与末帧](assets/media/suites.jpg)
+
+我在目录里找到了 **2,019 段录像**。切换并行评测进程时，未完成的任务已经落下了部分视频。继续运行后，Spatial 任务 4 的前 19 个试次出现重复记录。我按套件、任务、试次编号复核任务结果，最终计入 **1,943 / 2,000**。其余 400 轮预跑和 1,800 轮消融单独统计。
+
+[逐任务失败编号](data/tasks.csv) · [从导入失败到并行续跑的排查过程](docs/engineering.zh-CN.md) · [数据口径](docs/evaluation.md)
+
+### 复现时我解决了哪些问题？
+
+| 现象 | 我怎么定位和验证 |
+|---|---|
+| 已安装 LIBERO，导入却失败 | 我检查可编辑安装生成的映射，发现包名映射为空。改用兼容模式后，在源码目录之外重新导入，跑通了四套任务的加载与离屏渲染 |
+| 仿真走到第 31 步才报只读错误 | 前 30 步是环境等待，第 31 步首次进入策略编译。我将 Triton 和 Inductor 缓存移到可写目录，再用 Spatial 单任务验证 |
+| 五步去噪看起来比十步还慢 | 原先把四套件均值与两套件均值放在一起。统一到 Goal 和 Long 后，平均每任务运行时间从 92.91 降至 88.34 秒。我另做模型计时，把执行轨迹长短的影响分开 |
+
+用 `python -m tools.audit_recordings` 可以从[录像索引](data/recordings.csv)找出 19 个重复键，其中 11 对的帧数不同。这也是我不按视频文件名直接计分的原因。
+
+## 我把推理耗时拆成了三个问题
+
+| 我改变了什么 | 测量范围 | 单张 A800 实测 |
+|---|---|---:|
+| 每步重算视觉 → 复用首帧 KV 并编译 | 原版，10 步去噪，视觉和动作核心计算 | 850.69 → 75.78 ms |
+| 即时执行 → 编译，双方均复用 KV | 原版，文本预编码，完整模型调用 | 484.85 → 92.38 ms |
+| 首帧条件 → 显式生成视频 | 同一 Optional-IDM 权重，文本预编码，完整模型调用 | 132.19 → 424.31 ms |
+
+第一行的 **11.23 倍**包含视觉复用和编译两项变化。第二行的 **5.25 倍**从已复用视觉缓存的基准起算。它们都不包含仿真器执行。我还分别改变了去噪步数和每次重规划前执行的动作数，保持成功率统计使用同一组任务。
+
+![去噪步数对模型耗时和成功率的影响，以及四种重规划间隔的比较](assets/tradeoffs.svg)
+
+## 生成的视频到底预测了多远？
+
+<p align="center">
+  <a href="assets/media/prediction.mp4"><img src="assets/media/prediction.gif" width="510" alt="双壶上灶任务，预测在上，仿真观测在下"></a>
+</p>
+
+*Long 任务 8，试次 5。上排是模型预测，下排是仿真画面。每一排左侧是外部视角，右侧是腕部视角。*
+
+我沿评测代码核对了预测与观测的对应关系。每次重规划只执行 10 个动作，视觉采样间隔是 4 个动作，所以每个完整窗口只有当前帧、第 4 步和第 8 步。窗口拼接后可以回看整局，**30.55 dB** 的平均 PSNR 也包含当前帧。判断策略是否完成任务时，我仍然使用仿真器的成功条件。
+
+## 复算与复现
+
+在仓库根目录用 Python 3.10 或更高版本执行。以下命令只用标准库，无需权重和 GPU。
 
 ```bash
 python -m fastwam_eval
 python -m tools.explore
+python -m tools.attention_mask --layers 2 --open-current
 python -m unittest discover -s tests
 ```
 
-Open **`outputs/report.html`** locally. Select Goal or Long, switch between denoising, replanning and model variants, and select a trial to see the task and direction of change. The file works offline. For machine-readable summaries use `python -m fastwam_eval --json`.
+- 双击 `outputs/report.html`，切到 Long，查看任务 6 这一列对应的两次结果翻转。任务和试次从 0 编号。
+- 双击 [showcase.html](showcase.html)，在本地浏览录像和逐帧对照。下载时保留完整仓库目录。
+- [评测命令生成器](tools/plan_libero.py)与[模型调用计时工具](tools/profile_latency.py)默认输出计划。重新运行模型须按[环境与权重说明](docs/reproduction.md)准备依赖。
 
-The commands recompute the published results from [task outcomes](data/tasks.csv) and [timing measurements](data/timing.csv). To run new rollouts or measure latency with local weights, see [the model-side instructions](docs/reproduction.md).
-
-## Two questions, two protocols
-
-### How well does the released policy perform?
-
-The main checkpoint was evaluated on 40 tasks with 50 initializations per task. The analysis counts each suite, task and trial index once. This matters here because the recording directory contained 19 extra copies of existing trial IDs.
-
-| Suite | Successes | Failures | Success rate |
-|---|---:|---:|---:|
-| Spatial | 487 / 500 | 13 | 97.4% |
-| Object | 499 / 500 | 1 | 99.8% |
-| Goal | 483 / 500 | 17 | 96.6% |
-| Long | 474 / 500 | 26 | 94.8% |
-| **All** | **1,943 / 2,000** | **57** | **97.15%** |
-
-The repository also includes a 400-rollout pilot and 1,800 ablation rollouts. Those reuse tasks and initialization indices. The main score uses only the first table's 2,000 trials.
-
-### Does explicit video generation change the result?
-
-Hold the **Optional-IDM checkpoint** fixed. On the same 200 Goal and Long indices, switch from first-frame conditioning to explicit video generation. The latter solved six previously failed trials and failed five previously solved ones. The net change was **one success**. Small differences here warrant repeat runs with more seeds.
-
-| Optional-IDM path | Goal | Long | Total | Cached-text call |
-|---|---:|---:|---:|---:|
-| First frame | 97 | 95 | 192 / 200 | 132.19 ms |
-| Generate video | 97 | 96 | 193 / 200 | 424.31 ms |
-
-The **3.21×** ratio uses a separate, single-A800 model benchmark. It includes the work each inference path performs. The two paths use different compilation options. The result cannot isolate a universal cost per video frame.
-
-## Where time goes
-
-| Original Fast-WAM, 10 denoising steps | Reference | Optimized | Ratio |
-|---|---:|---:|---:|
-| Visual and action core, repeated vision → KV reuse plus compilation | 850.69 ms | 75.78 ms | 11.23× |
-| Model call with pre-encoded text, KV reuse in both modes | 484.85 ms | 92.38 ms | 5.25× |
-
-The second row starts from a faster baseline. Both omit simulation and robot execution. The measurements quantify upstream optimizations. The [new profiler](tools/profile_latency.py) measures model calls and stores individual samples. It defaults to a preview. The historical core comparison used a separate component harness.
-
-## Explore a mechanism
-
-```bash
-python tools/attention_mask.py --layers 2 --open-current
-python tools/plan_libero.py --preset steps-5 --suite libero_goal --task 3
-python tools/profile_latency.py --variant optional-idm
-```
-
-The first command demonstrates how opening a single attention edge can create a two-layer path from future video into actions. The others print plans without starting GPU work. See [architecture and code locations](docs/architecture.md) for the distinction between training and inference.
-
-[Data provenance and credits](PROVENANCE.md) · [Fast-WAM paper](https://arxiv.org/abs/2603.16666) · [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO)
+我使用了 [Fast-WAM 上游](https://github.com/yuantianyuan01/FastWAM)的模型、权重、KV 复用与编译实现。我负责复现环境、实验设计与执行、性能剖析、逐局核验和可视化。实现与排障有 AI 辅助。[工作范围与来源](PROVENANCE.md) · [论文](https://arxiv.org/abs/2603.16666)

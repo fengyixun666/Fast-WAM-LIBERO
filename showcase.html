@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; media-src 'self' file:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>FAST-WAM   /   LIBERO · 实验回放</title>
+<style>
+:root{--bg:#10283b;--accent:#93dfed;--soft:#c1d4da;--glass:#ffffff0a;--line:#ffffff29}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1440px,97%);margin:auto;padding:24px clamp(12px,3vw,46px)}
+header,footer,.control{display:flex;align-items:center;gap:15px;justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:15px}
+a{color:var(--accent);text-underline-offset:4px}a:hover{color:white}
+b{font-size:17px;color:var(--accent);letter-spacing:1.4px}
+small,footer,.meta{color:var(--soft);font-size:14px}
+h1{font-size:clamp(22px,2.4vw,34px);line-height:1.24;margin:24px 0 12px}
+h2{font-size:clamp(19px,1.7vw,24px);margin:5px 0 10px}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(248px,29%);gap:clamp(15px,2.1vw,29px);margin:22px 0 20px}
+video{display:block;width:100%;height:auto;max-height:64vh;background:#091c22;border-radius:7px;object-fit:contain}
+button,select{font:inherit;border-radius:6px;background:var(--glass);color:inherit;border:1px solid var(--line);cursor:pointer}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+select,header button{padding:4px 10px;font-size:14px}option{color:#172b33}
+nav{display:grid;gap:8px}
+nav button{text-align:left;display:flex;flex-direction:column;gap:4px;padding:11px 16px}
+nav button span{font-size:13px;letter-spacing:.4px;color:var(--accent);font-weight:600}
+nav button strong{font-weight:560;line-height:1.4}
+button[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+button[aria-pressed=true] span{color:inherit}button:hover{border-color:var(--accent)}
+.control{padding:13px 0 10px;border-bottom:1px solid var(--line);font-size:14px;color:var(--soft)}
+#caption{max-width:85ch}p{margin:0 0 12px}footer{border-top:1px solid var(--line);padding-top:13px}#notice{color:#ffe29c}
+@media(max-width:820px){article{grid-template-columns:1fr}video{max-height:55vh}nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button{padding:10px}nav button strong{font-size:14px}main{padding:15px 9px}.meta{font-size:13px}footer{font-size:12px}}
+</style>
+<main>
+<header><b>FAST-WAM   /   LIBERO</b><button id="lang" type="button">English</button></header>
+<h1 id="heading"></h1><p class="meta" id="intro"></p>
+<article><div>
+<video id="video" controls muted preload="metadata" playsinline></video>
+<div class="control"><span id="time"></span>
+<label><span id="rateLabel">回放速度</span> <select id="speed"><option>0.25</option><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select> ×</label>
+<a id="file">MP4 ↗</a></div>
+<p id="notice" role="status"></p>
+<h2 id="chapter"></h2><p id="caption"></p></div>
+<aside><nav id="menu"></nav>
+<div style="margin-top:18px;line-height:1.55">
+<label for="pairs" id="hint"></label>
+<select id="pairs" style="display:block;width:100%;min-width:0;font-size:15px;padding:8px;margin-top:7px"></select>
+<p id="pairName" style="font-size:14px;color:var(--soft);margin-top:8px"></p></div></aside></article>
+<footer><span id="bound"></span><a href="docs/media.md">Frame index ↗</a></footer>
+</main>
+<script>
+"use strict";
+const info = {
+  "heading": [
+    "两条策略都成功九次，各自输在哪一局？",
+    "Both modes scored 9/10. Which trials changed?"
+  ],
+  "intro": [
+    "我对齐同一个 Optional-IDM 检查点的两种路径。左列使用首帧，右列显式预测视频。每个格子左边为外部相机，右边为腕部相机。",
+    "I matched two modes of the same Optional-IDM checkpoint. Left column uses the first frame, right generates video. Each cell contains external and wrist views."
+  ],
+  "bound": [
+    "回放按仿真帧对齐。HELD 表示该局已经结束，画面停在最后一帧。",
+    "Frames align by simulation step. HELD marks an episode already finished."
+  ],
+  "clips": [
+    {
+      "label": "LONG 06   /   02 + 09",
+      "file": "mug-pudding",
+      "t": 0,
+      "title": [
+        "白杯入盘，布丁放到右侧",
+        "Mug on plate, pudding on the right"
+      ],
+      "desc": [
+        "完整 10 局里，两条路径都是 9/10。第 2 局只有左侧成功，第 9 局只有右侧成功。",
+        "Both modes scored 9/10 across this task. Only the left succeeds on trial 2 and only the right on trial 9."
+      ],
+      "poster": "mug-pudding"
+    },
+    {
+      "label": "LONG 08   /   04 + 08",
+      "file": "moka-pots",
+      "t": 0,
+      "title": [
+        "两只摩卡壶都要放上炉灶",
+        "Two moka pots on the stove"
+      ],
+      "desc": [
+        "第 4 局左侧的第一只壶倾斜。第 8 局右侧带起了第一只壶，第二只仍留在桌上。",
+        "On trial 4 the first pot tilts in the left column. On trial 8 the right column moves one pot and leaves the other behind."
+      ],
+      "poster": "moka-pots"
+    },
+    {
+      "label": "LONG 08   /   05",
+      "file": "prediction",
+      "t": 0,
+      "title": [
+        "预测与仿真观测的逐段对照",
+        "Local forecasts and simulator views"
+      ],
+      "desc": [
+        "这里改为上下对照。上排为模型预测，下排为仿真画面。每个完整短片段只覆盖当前、第 4 步和第 8 步。",
+        "Here the rows carry the comparison. Predictions are above simulator frames. Each full window covers the current frame and steps 4 and 8."
+      ],
+      "poster": "prediction"
+    },
+    {
+      "label": "GOAL + LONG   /   11 PAIRS",
+      "file": "changes",
+      "t": 0,
+      "poster": "mug-pudding",
+      "title": [
+        "全部 11 对结果变化",
+        "All 11 changed outcomes"
+      ],
+      "desc": [
+        "我保留了全部 6 对转好和 5 对转差。每段 6 秒，按较长一侧均匀抽帧，短侧结束后保持末帧。",
+        "I included all six gains and five losses. Each six-second excerpt samples the longer side uniformly and holds the shorter side after it ends."
+      ]
+    }
+  ]
+};
+const cases = [[0, "Goal  01   /   05", "Bowl on the stove"], [6, "Goal  03   /   01", "Bowl in the top drawer"], [12, "Goal  06   /   02", "Cream cheese in the bowl"], [18, "Goal  09   /   06", "Wine bottle on the rack"], [24, "Long  02   /   09", "Turn on the stove and place the moka pot"], [30, "Long  06   /   02", "White mug on plate, pudding to its right"], [36, "Long  06   /   09", "White mug on plate, pudding to its right"], [42, "Long  08   /   00", "Both moka pots on the stove"], [48, "Long  08   /   04", "Both moka pots on the stove"], [54, "Long  08   /   08", "Both moka pots on the stove"], [60, "Long  09   /   08", "Yellow and white mug in the microwave"]];
+const $ = id => document.getElementById(id);
+const player=$("video"), clips=info.clips;
+let lang=0, current=0, source="", pending=null;
+function refresh(){
+ document.documentElement.lang = lang?"en":"zh-CN";
+ $("lang").textContent=lang?"中文":"English";
+ for (const key of ["heading","intro","bound"]) $(key).textContent=info[key][lang];
+ $("hint").textContent=lang?"Jump to a pair · task / trial":"对照视频跳转 · 任务 / 试次";
+ $("rateLabel").textContent=lang?"Speed":"回放速度";
+ $("menu").replaceChildren(...clips.map((c,i)=>{
+   const btn=document.createElement("button"),num=document.createElement("span"),txt=document.createElement("strong");
+   num.textContent=c.label;txt.textContent=c.title[lang];btn.append(num,txt);
+   btn.type="button";btn.onclick=()=>jump(i,true);return btn;
+ }));
+ highlight();
+}
+function highlight(){
+ const c=clips[current];
+ $("chapter").textContent=c.title[lang];$("caption").textContent=c.desc[lang];
+ $("time").textContent=c.label;
+ if(c.file!=="changes"){$("pairs").value="";$("pairName").textContent=""}
+ $("file").href="assets/media/"+c.file+".mp4";
+ Array.from($("menu").children).forEach((b,i)=>b.setAttribute("aria-pressed",String(i===current)));
+}
+function seek(){
+ if(!pending||!player.readyState)return;
+ const play=pending.play;player.currentTime=pending.t;pending=null;
+ player.playbackRate=Number($("speed").value);
+ if(play)player.play().catch(()=>{});
+}
+function jump(i,play){
+ current=i;const c=clips[i];highlight();
+ pending={t:c.t,play};$("notice").textContent="";
+ if(c.file!==source){
+   source=c.file;player.poster="assets/media/"+c.poster+".jpg";
+   player.src="assets/media/"+source+".mp4";player.load()
+ }
+ seek();
+}
+player.onloadedmetadata=seek;
+player.onseeked=()=>{player.playbackRate=Number($("speed").value)};
+player.ontimeupdate=()=>{
+ if(pending||player.seeking)return;
+ if(source==="changes"){
+   const pos=Math.min(cases.length-1,Math.floor(player.currentTime/6));
+   $("pairs").value=String(pos);$("pairName").textContent=cases[pos][2];
+ }
+ let index=current;
+ clips.forEach((c,i)=>{if(c.file===source && player.currentTime+0.001>=c.t)index=i});
+ if(index!==current){current=index;highlight()}
+};
+player.onerror=()=>{$("notice").textContent=lang?"Keep the assets folder beside this file, or open the MP4 directly.":"请保留同级 assets 文件夹，或用本地播放器打开 MP4。"};
+$("speed").onchange=e=>player.playbackRate=Number(e.target.value);
+$("lang").onclick=()=>{lang=1-lang;refresh()};
+$("pairs").add(new Option("Goal + Long", ""));
+cases.forEach((c,i)=> $("pairs").add(new Option(c[1]+"    ·    "+c[0]+" s",String(i))));
+$("pairs").onchange=e=>{
+ if (e.target.value==="")return;
+ const pos=Number(e.target.value),i=clips.findIndex(c=>c.file==="changes");
+ current=i;highlight();pending={t:cases[pos][0],play:true};$("pairName").textContent=cases[pos][2];
+ if(source!=="changes"){source="changes";player.src="assets/media/changes.mp4";player.load()}
+ seek()
+};
+refresh();jump(0,false);
+</script>
+</html>

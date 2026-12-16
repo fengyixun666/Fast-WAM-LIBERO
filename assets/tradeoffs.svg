@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 526" width="1120" height="526" role="img" aria-labelledby="title desc" font-family="Arial, Liberation Sans, sans-serif">
+<title id="title">Five denoising steps used 32.1% less model time than ten</title>
+<desc id="desc">Original Fast-WAM weights, 200 matched Goal and Long rollouts per setting. Separate compiled call timings with pre-encoded text. 2 denoising steps: 45.26 ms, 190/200. 5 denoising steps: 62.69 ms, 192/200. 10 denoising steps: 92.38 ms, 191/200. 20 denoising steps: 151.64 ms, 191/200. Replan after 5 actions: 182/200. Replan after 10 actions: 191/200. Replan after 16 actions: 186/200. Replan after 32 actions: 178/200.</desc>
+<rect x="0" y="0" width="1120" height="526" fill="#f4f7fa"/>
+<text x="40" y="39" fill="#007c73" text-anchor="start" font-size="17" font-weight="700">FAST-WAM   /   ORIGINAL CHECKPOINT</text>
+<text x="1080" y="39" fill="#475e73" text-anchor="end" font-size="17" font-weight="700">LIBERO   •   GOAL + LONG   /   200 TRIALS PER SETTING</text>
+<text x="40" y="86" fill="#142c43" text-anchor="start" font-size="35" font-weight="700">Five denoising steps used 32.1% less model time than ten</text>
+<rect x="40" y="106" width="1040" height="1" fill="#b5c7d9"/>
+<rect x="560" y="128" width="1" height="278" fill="#b5c7d9"/>
+<text x="40" y="147" fill="#007c73" text-anchor="start" font-size="24" font-weight="700">A</text>
+<text x="75" y="147" fill="#142c43" text-anchor="start" font-size="24" font-weight="700">Denoising steps</text>
+<text x="40" y="176" fill="#475e73" text-anchor="start" font-size="19" font-weight="400">Replan after 10 actions</text>
+<text x="40" y="215" fill="#475e73" text-anchor="start" font-size="17" font-weight="700">Steps</text>
+<text x="118" y="215" fill="#475e73" text-anchor="start" font-size="17" font-weight="700">Call time  ·  0–160 ms</text>
+<text x="388" y="215" fill="#475e73" text-anchor="end" font-size="17" font-weight="700">ms</text>
+<text x="446" y="215" fill="#475e73" text-anchor="end" font-size="17" font-weight="700">Wins</text>
+<text x="530" y="215" fill="#475e73" text-anchor="end" font-size="17" font-weight="700">Rate</text>
+<text x="590" y="147" fill="#007c73" text-anchor="start" font-size="24" font-weight="700">B</text>
+<text x="625" y="147" fill="#142c43" text-anchor="start" font-size="24" font-weight="700">Replanning interval</text>
+<text x="590" y="176" fill="#475e73" text-anchor="start" font-size="19" font-weight="400">Use 10 denoising steps</text>
+<text x="590" y="215" fill="#475e73" text-anchor="start" font-size="17" font-weight="700">Actions</text>
+<text x="668" y="215" fill="#475e73" text-anchor="start" font-size="17" font-weight="700">Wins  ·  0–200</text>
+<rect x="869" y="201" width="12" height="12" fill="#c64728"/>
+<text x="889" y="215" fill="#475e73" text-anchor="start" font-size="17" font-weight="400">Fails</text>
+<text x="996" y="215" fill="#475e73" text-anchor="end" font-size="17" font-weight="700">Wins</text>
+<text x="1080" y="215" fill="#475e73" text-anchor="end" font-size="17" font-weight="700">Rate</text>
+<text x="67" y="253" fill="#142c43" text-anchor="middle" font-size="23" font-weight="700">2</text>
+<rect x="118" y="238" width="188" height="14" fill="#dae5ee"/>
+<rect x="118" y="238" width="53.179" height="14" fill="#142c43"/>
+<text x="388" y="253" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">45.26</text>
+<text x="446" y="253" fill="#142c43" text-anchor="end" font-size="21" font-weight="400">190</text>
+<text x="530" y="253" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">95.0%</text>
+<text x="67" y="300" fill="#007c73" text-anchor="middle" font-size="23" font-weight="700">5</text>
+<rect x="118" y="285" width="188" height="14" fill="#dae5ee"/>
+<rect x="118" y="285" width="73.66" height="14" fill="#007c73"/>
+<text x="388" y="300" fill="#007c73" text-anchor="end" font-size="21" font-weight="700">62.69</text>
+<text x="446" y="300" fill="#007c73" text-anchor="end" font-size="21" font-weight="400">192</text>
+<text x="530" y="300" fill="#007c73" text-anchor="end" font-size="21" font-weight="700">96.0%</text>
+<text x="67" y="347" fill="#142c43" text-anchor="middle" font-size="23" font-weight="700">10</text>
+<rect x="118" y="332" width="188" height="14" fill="#dae5ee"/>
+<rect x="118" y="332" width="108.547" height="14" fill="#142c43"/>
+<text x="388" y="347" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">92.38</text>
+<text x="446" y="347" fill="#142c43" text-anchor="end" font-size="21" font-weight="400">191</text>
+<text x="530" y="347" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">95.5%</text>
+<text x="67" y="394" fill="#142c43" text-anchor="middle" font-size="23" font-weight="700">20</text>
+<rect x="118" y="379" width="188" height="14" fill="#dae5ee"/>
+<rect x="118" y="379" width="178.18" height="14" fill="#142c43"/>
+<text x="388" y="394" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">151.64</text>
+<text x="446" y="394" fill="#142c43" text-anchor="end" font-size="21" font-weight="400">191</text>
+<text x="530" y="394" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">95.5%</text>
+<text x="621" y="253" fill="#142c43" text-anchor="middle" font-size="23" font-weight="700">5</text>
+<rect x="668" y="238" width="188" height="14" fill="#c64728"/>
+<rect x="668" y="238" width="171.08" height="14" fill="#142c43"/>
+<text x="927" y="253" fill="#c64728" text-anchor="end" font-size="21" font-weight="700">18</text>
+<text x="996" y="253" fill="#142c43" text-anchor="end" font-size="21" font-weight="400">182</text>
+<text x="1080" y="253" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">91.0%</text>
+<text x="621" y="300" fill="#007c73" text-anchor="middle" font-size="23" font-weight="700">10</text>
+<rect x="668" y="285" width="188" height="14" fill="#c64728"/>
+<rect x="668" y="285" width="179.54" height="14" fill="#007c73"/>
+<text x="927" y="300" fill="#c64728" text-anchor="end" font-size="21" font-weight="700">9</text>
+<text x="996" y="300" fill="#007c73" text-anchor="end" font-size="21" font-weight="400">191</text>
+<text x="1080" y="300" fill="#007c73" text-anchor="end" font-size="21" font-weight="700">95.5%</text>
+<text x="621" y="347" fill="#142c43" text-anchor="middle" font-size="23" font-weight="700">16</text>
+<rect x="668" y="332" width="188" height="14" fill="#c64728"/>
+<rect x="668" y="332" width="174.84" height="14" fill="#142c43"/>
+<text x="927" y="347" fill="#c64728" text-anchor="end" font-size="21" font-weight="700">14</text>
+<text x="996" y="347" fill="#142c43" text-anchor="end" font-size="21" font-weight="400">186</text>
+<text x="1080" y="347" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">93.0%</text>
+<text x="621" y="394" fill="#142c43" text-anchor="middle" font-size="23" font-weight="700">32</text>
+<rect x="668" y="379" width="188" height="14" fill="#c64728"/>
+<rect x="668" y="379" width="167.32" height="14" fill="#142c43"/>
+<text x="927" y="394" fill="#c64728" text-anchor="end" font-size="21" font-weight="700">22</text>
+<text x="996" y="394" fill="#142c43" text-anchor="end" font-size="21" font-weight="400">178</text>
+<text x="1080" y="394" fill="#142c43" text-anchor="end" font-size="21" font-weight="700">89.0%</text>
+<rect x="40" y="423" width="1040" height="1" fill="#b5c7d9"/>
+<text x="40" y="457" fill="#007c73" text-anchor="start" font-size="19" font-weight="700">5 vs 10 steps   •   192 vs 191 wins   •   5 gained, 4 lost</text>
+<text x="590" y="457" fill="#142c43" text-anchor="start" font-size="19" font-weight="700">32 vs 10 actions   •   13 fewer wins</text>
+<text x="40" y="496" fill="#475e73" text-anchor="start" font-size="18" font-weight="400">Timing measured separately on one A800 with pre-encoded text. Mean over 20 compiled calls after 5 warm-ups.</text>
+</svg>

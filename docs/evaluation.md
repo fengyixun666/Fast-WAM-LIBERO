@@ -20,11 +20,15 @@ The JSON includes a complete summary per run under `runs`, the matched compariso
 The results come from completed simulation runs with public weights. This evaluation used [FastWAM at 7faa711](https://github.com/yuantianyuan01/FastWAM/tree/7faa71108368fbb3b6885649f112af607427a2d4) and [LIBERO at 8f1084e](https://github.com/Lifelong-Robot-Learning/LIBERO/tree/8f1084e3132a39270c3a13ebe37270a43ece2a01). The original evaluation environment used Python 3.10.22, PyTorch 2.7.1+cu128, MuJoCo 3.3.2, robosuite 1.4.1 and NumPy 1.26.4. The simulation and timing measurements involved GPU execution. Recomputing the published summaries only requires a CPU.
 
 - [tasks.csv](../data/tasks.csv) retains the outcome counts and failed trial indices from per-task result JSONs. The export checked the original success and failure lists against the complete set of indices, verified task and suite totals, and kept each run once. The pilot was also linked under the ablation output tree. That alias contributes zero additional trials.
-- Task durations are rounded to four decimal places in seconds. The optional video score is the mean of the stored episode scores for that task. The export excludes local paths, timestamps, worker assignments, visual recordings and model files.
+- Task durations are rounded to four decimal places in seconds. The optional video score is the mean of the stored episode scores for that task. The table excludes local paths, timestamps, worker assignments and model files. [Selected examples](media.md) are provided separately.
 - [timing.csv](../data/timing.csv) contains independently measured means from three profiling sessions. The 10-step compiled row for each variant also appeared in its step sweep. Identical rows were collapsed once per configuration.
 - A separate audit found 2,019 main-run video files for 2,000 distinct trial keys. Spatial task 4 had repeated recordings for indices 0–18. The task JSONs determine success counts. Video filenames and frame lengths cannot adjudicate whether the policy solved the task.
 
 The public data supports checking arithmetic, pairing and coverage. A per-task failure list cannot independently confirm the simulator's success predicate, video content, individual inference traces or the origin of a changed trial label.
+
+## Recording audit
+
+I preserved suite, task, trial, success flag and encoded frame count in [recordings.csv](../data/recordings.csv). Run `python -m tools.audit_recordings` to compare all 2,019 entries against the 2,000 main-run keys. I use this independent index for duplicate detection. The main result comes from the task records.
 
 ## Rollout protocol
 
