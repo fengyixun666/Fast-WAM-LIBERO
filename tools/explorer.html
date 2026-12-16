@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Paired rollouts · Fast-WAM on LIBERO</title>
+<style>
+:root{--ink:#142c43;--accent:#007c73;--loss:#c64728;--paper:#f4f7fa;--mute:#475e73;--rule:#d8e3eb;--win:#bbcddd;--fail:#33465c}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1160px,94%);margin:auto}
+header{background:var(--ink);color:white}
+header .wrap,.group,.bar,.titleRow,.axis,.score,.scoreFoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header .wrap{min-height:58px}
+header p{color:#c5d5e3;font-size:14px}
+header strong{color:white;margin-left:8px}
+.brand{font-weight:700;letter-spacing:.12em;font-size:13px;display:flex;align-items:center;gap:12px}
+.brand span{color:#83dacf}
+.brand svg{width:24px;height:24px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(25px,2.6vw,33px);letter-spacing:-.045em;line-height:1.2}
+h2{font-size:18px;letter-spacing:-.02em}
+.titleRow{margin:23px 0 14px}
+.titleRow p{color:var(--mute);font-size:14px;margin-top:5px}
+button,select{font:inherit;color:inherit;cursor:pointer}
+button{padding:0;border:0;background:none}
+button:focus-visible,select:focus-visible{outline:3px solid #398cdc;outline-offset:3px}
+select{border:1px solid #bacbd9;padding:9px;background:white;border-radius:7px;max-width:100%}
+.group{justify-content:flex-start;gap:10px}
+.group label,.kicker{font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-size:11px}
+.bar{margin-bottom:15px;flex-wrap:wrap}
+#experiment{min-width:min(385px,85vw);font-weight:600;font-size:14px}
+.segments{display:flex;gap:3px;padding:3px;border:1px solid var(--rule);background:white;border-radius:8px}
+.segments button{padding:6px 16px;border-radius:5px;font-size:14px;font-weight:600;color:var(--mute)}
+.segments button[aria-pressed=true]{background:var(--ink);color:#fff}
+.panel{background:#fff;border:1px solid var(--rule);border-radius:13px}
+.stats{display:grid;grid-template-columns:1fr 1fr .83fr}
+.stat{padding:15px 23px;min-width:0}
+.stat+.stat{border-left:1px solid var(--rule)}
+.stat h2{font-size:16px;line-height:1.4}
+.stat p{color:var(--mute);font-size:13px}
+.score{margin:4px 0;justify-content:flex-start;align-items:baseline}
+.score b{font-size:31px;letter-spacing:-.045em;line-height:1.18}
+.score span{font-size:14px;color:var(--mute)}
+#right h2,#right .score b,.gainText{color:var(--accent)}
+.lossText{color:var(--loss)}
+.scoreFoot{font-size:13px;color:var(--mute)}
+.scoreFoot strong{color:var(--ink);white-space:nowrap}
+.track{flex:1;min-width:30px;background:#eef3f7;height:6px;border-radius:3px}
+.track i{display:block;border-radius:inherit;height:100%;background:var(--ink)}
+#right .track i{background:var(--accent)}
+.note{font-size:13px;color:var(--mute);margin:9px 2px 15px}
+.content{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}
+.content .panel{padding:17px 20px}
+.legend{display:flex;gap:9px 15px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:9px 0}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend b{color:var(--ink)}
+.marker{display:inline-grid;place-items:center;height:13px;width:13px;border-radius:3px;font-style:normal;font-weight:bold}
+[data-state="0"]{background:var(--fail);color:white}
+[data-state="1"]{background:var(--accent);color:white}
+[data-state="2"]{background:var(--loss);color:white}
+[data-state="3"]{background:var(--win);color:var(--ink)}
+#matrices{display:flex;gap:20px;justify-content:center;margin:8px 0 14px}
+.board{flex:1;min-width:0;max-width:270px}
+.board h3{text-align:center;font-size:14px;margin:4px 0}
+.matrix{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:3px;align-items:center}
+.tick{text-align:center;line-height:1;color:var(--mute);font-size:11px}
+.square{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:4px;line-height:1;font-size:14px;font-weight:700}
+.square:hover,.square[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.square[aria-pressed=true]{box-shadow:inset 0 0 0 1px white}
+.detail{padding:10px 14px;background:var(--paper);border-radius:7px;border-left:4px solid var(--ink);min-height:72px}
+.detail small{display:block;font-size:12px;font-weight:650;color:var(--mute);margin-bottom:3px}
+.detail strong{font-size:15px}
+.help{font-size:12px;color:var(--mute);margin-top:8px}
+#direction{padding:5px 9px;font-size:13px}
+#changes{max-height:379px;overflow:auto;margin-top:7px}
+.change{width:100%;text-align:left;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:9px 7px;border-top:1px solid #e2eaf0;font-size:13px}
+.change:hover,.change[aria-pressed=true]{background:#edf4fa}
+.change[aria-pressed=true]{box-shadow:inset 3px 0 0 var(--ink)}
+.change .marker{width:22px;height:22px;border-radius:6px;font-size:16px}
+.change small{display:block;font-size:12px;color:var(--mute)}
+.change strong{font-weight:650}
+.change:focus-visible{outline-offset:-3px}
+.listTitle{margin:10px 0 0;font-size:13px;color:var(--mute)}
+footer{font-size:12px;color:var(--mute);padding:15px 2px 24px}
+@media(max-width:970px){
+  .stat{padding:14px}.content .panel{padding:14px}.content{grid-template-columns:1.18fr 1fr}
+  #matrices{gap:10px}.matrix{gap:2px}.square{font-size:12px}
+}
+@media(max-width:810px){
+  .content{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}
+  .stat:last-child{grid-column:1/-1;border-left:none;border-top:1px solid var(--rule);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .score b{font-size:25px}.stat h2{font-size:14px}header .wrap{padding:12px 0;flex-wrap:wrap}
+  .stat p,.scoreFoot{font-size:12px}.group{flex-wrap:wrap}.bar{gap:10px}
+}
+@media(max-width:540px){
+  body{font-size:14px}.wrap{width:94%}header p{font-size:12px}.group{width:100%}
+  #experiment{width:100%;min-width:0;font-size:13px}.score{gap:4px;flex-wrap:wrap}
+  .stat{padding:11px}.stat h2{font-size:13px}.stat p{font-size:11px}
+  .score b{font-size:23px}.score span{font-size:12px}
+  .titleRow{margin-top:17px}.segments{width:100%}.segments button{flex:auto;padding:6px}
+  #matrices{flex-direction:column;align-items:center}.board{width:100%}
+  .matrix{gap:4px}.content .panel{padding:12px}.axis{gap:5px;flex-wrap:wrap}
+}
+@media print{.wrap{width:100%}#changes{max-height:none;overflow:visible}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect width="10" height="10" rx="2" fill="#83dacf"/>
+        <rect x="14" width="10" height="10" rx="2" fill="#bbcddd"/>
+        <rect y="14" width="10" height="10" rx="2" fill="#bbcddd"/>
+        <rect x="14" y="14" width="10" height="10" rx="2" fill="#fff"/>
+      </svg>
+      FAST-WAM <span>/</span> LIBERO
+    </div>
+    <p>Main run · 40 tasks <strong id="mainScore"></strong></p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="titleRow">
+    <div><h1>Paired rollout explorer</h1><p id="context"></p></div>
+  </div>
+  <div class="bar">
+    <div class="group"><label for="experiment">Comparison</label><select id="experiment"></select></div>
+    <div class="segments" role="group" aria-label="Benchmark suite">
+      <button data-suite="both" aria-pressed="true">Goal + Long</button>
+      <button data-suite="libero_goal" aria-pressed="false">Goal</button>
+      <button data-suite="libero_10" aria-pressed="false">Long</button>
+    </div>
+  </div>
+  <section class="panel stats" aria-label="Matched scores and independent timings" aria-live="polite">
+    <div class="stat" id="left"><h2></h2><p></p>
+      <div class="score"><b></b><span></span></div>
+      <div class="scoreFoot"><div class="track"><i></i></div><strong></strong></div>
+    </div>
+    <div class="stat" id="right"><h2></h2><p></p>
+      <div class="score"><b></b><span></span></div>
+      <div class="scoreFoot"><div class="track"><i></i></div><strong></strong></div>
+    </div>
+    <div class="stat">
+      <h2>Net change</h2>
+      <p>Comparison minus reference</p>
+      <div class="score"><b id="net"></b><span id="points"></span></div>
+      <div class="scoreFoot" id="ratio"></div>
+    </div>
+  </section>
+  <p class="note">Bars show separately timed, compiled model calls with cached text. Suite filters affect success counts only. These timings exclude simulation and robot execution.</p>
+  <div class="content">
+    <section class="panel">
+      <div class="axis"><h2 id="gridTitle">Outcomes</h2><span class="kicker">Columns: task · Rows: trial</span></div>
+      <div class="legend" id="legend"></div>
+      <div id="matrices"></div>
+      <div class="detail" aria-live="polite"><small id="identity"></small><strong id="task"></strong></div>
+      <p class="help">Select a cell or use the arrow keys to inspect its task and trial. IDs start at zero.</p>
+    </section>
+    <section class="panel">
+      <div class="axis">
+        <h2 id="listTitle">Changed trials</h2>
+        <select id="direction" aria-label="Filter changed trials">
+          <option value="all">All changes</option>
+          <option value="1">Gains only</option>
+          <option value="2">Losses only</option>
+        </select>
+      </div>
+      <p class="listTitle">Gain = failure to success. Loss = success to failure.</p>
+      <div id="changes"></div>
+    </section>
+  </div>
+  <footer>Matching uses the same suite, task and initialization index. Each comparison covers ten initializations per task.
+    Small differences can reflect variation between runs. Main-run results use fifty initializations per task.
+  </footer>
+  <noscript>This offline report needs JavaScript to display the embedded results.</noscript>
+</main>
+<script type="application/json" id="payload">__LIBERO_REPORT_DATA__</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId("payload").textContent);
+const suiteNames = {libero_goal:"Goal", libero_10:"Long"};
+const states = ["Both fail", "Gained", "Lost", "Both succeed"];
+const symbols = ["", "+", "−", ""];
+const signed = x => (x > 0 ? "+" : "") + x;
+const rate = (x, n) => (100 * x / n).toFixed(1) + "%";
+const selector = byId("experiment");
+const direction = byId("direction");
+let suite = "both";
+let items = [];
+let active;
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function marker(state) {
+  const element = node("i", symbols[state], "marker");
+  element.dataset.state = state;
+  element.setAttribute("aria-hidden", "true");
+  return element;
+}
+
+function selectItem(item) {
+  if (active) {
+    active.cell.setAttribute("aria-pressed", "false");
+    active.row?.setAttribute("aria-pressed", "false");
+  }
+  item.board.querySelectorAll("button").forEach(cell => cell.tabIndex = -1);
+  active = item;
+  item.cell.tabIndex = 0;
+  item.cell.setAttribute("aria-pressed", "true");
+  item.row?.setAttribute("aria-pressed", "true");
+  byId("identity").textContent = item.id + "   ·   " + states[item.state];
+  byId("task").textContent = item.label;
+}
+
+function addBoard(name, matrix) {
+  const board = node("div", undefined, "board");
+  board.append(node("h3", suiteNames[name]));
+  const grid = node("div", undefined, "matrix");
+  grid.append(node("span"));
+  for (let t = 0; t < 10; t++) grid.append(node("span", t, "tick"));
+  const offset = items.length;
+  for (let trial = 0; trial < 10; trial++) {
+    grid.append(node("span", trial, "tick"));
+    for (let task = 0; task < 10; task++) {
+      const state = matrix[task * 10 + trial];
+      const cell = node("button", symbols[state], "square");
+      const id = suiteNames[name] + " · Task " + task + " · Trial " + trial;
+      const label = data.tasks[name][task];
+      const item = {state, cell, board, id, label, task, trial, name};
+      items.push(item);
+      cell.dataset.state = state;
+      cell.setAttribute("aria-label", id + ". " + label + ". " + states[state]);
+      cell.setAttribute("aria-pressed", "false");
+      cell.title = id + " · " + states[state] + "\n" + label;
+      cell.tabIndex = trial === 0 && task === 0 ? 0 : -1;
+      cell.onclick = () => selectItem(item);
+      cell.onkeydown = event => {
+        const delta = {ArrowUp:[-1,0], ArrowDown:[1,0], ArrowLeft:[0,-1], ArrowRight:[0,1]}[event.key];
+        if (!delta) return;
+        event.preventDefault();
+        const r = trial + delta[0], c = task + delta[1];
+        if (r < 0 || r > 9 || c < 0 || c > 9) return;
+        const next = items[offset + r * 10 + c];
+        selectItem(next);
+        next.cell.focus();
+      };
+      grid.append(cell);
+    }
+  }
+  board.append(grid);
+  byId("matrices").append(board);
+}
+
+function listChanges() {
+  const list = byId("changes");
+  list.replaceChildren();
+  list.scrollTop = 0;
+  const changed = items.filter(item => (item.state === 1 || item.state === 2) &&
+    (direction.value === "all" || item.state === Number(direction.value)));
+  changed.sort((a,b) => a.name === b.name ? a.task-b.task || a.trial-b.trial :
+    a.name === "libero_goal" ? -1 : 1);
+  byId("listTitle").textContent = "Changed trials (" + changed.length + ")";
+  if (!changed.length) list.append(node("p", "No trials match this filter.", "note"));
+  for (const item of changed) {
+    const row = node("button", undefined, "change");
+    row.setAttribute("aria-pressed", "false");
+    const text = node("span", item.label);
+    text.prepend(node("small", item.id));
+    row.append(marker(item.state), text,
+      node("strong", states[item.state], item.state === 1 ? "gainText" : "lossText"));
+    row.onclick = () => selectItem(item);
+    item.row = row;
+    list.append(row);
+  }
+  selectItem(changed[0] || items[0]);
+}
+
+function score(side, run, wins, high) {
+  const box = byId(side);
+  box.querySelector("h2").textContent = run.label;
+  box.querySelector("p").textContent = run.config;
+  box.querySelector(".score b").textContent = rate(wins, items.length);
+  box.querySelector(".score span").textContent = wins + " / " + items.length;
+  box.querySelector(".track").hidden = run.ms === null;
+  box.querySelector(".track i").style.width = (100 * run.ms / high) + "%";
+  box.querySelector(".scoreFoot strong").textContent =
+    run.ms === null ? "No separate timing" : run.ms.toFixed(2) + " ms";
+}
+
+function refresh() {
+  active = null;
+  items = [];
+  const pair = data.pairs[selector.selectedIndex];
+  const left = data.runs[pair.left], right = data.runs[pair.right];
+  byId("context").textContent = pair.left === "optional_first"
+    ? "Same Optional-IDM weights. What changes when the policy predicts future video?"
+    : pair.right.startsWith("optional_")
+      ? "Different checkpoints and schedules. Several factors change together."
+      : "Same Fast-WAM checkpoint. One inference setting changes from the pilot.";
+  byId("matrices").replaceChildren();
+  for (const name of Object.keys(pair.matrices)) {
+    if (suite === "both" || suite === name) addBoard(name, pair.matrices[name]);
+  }
+  const count = [0,0,0,0];
+  for (const item of items) count[item.state]++;
+  const high = Math.max(left.ms, right.ms);
+  score("left", left, count[3] + count[2], high);
+  score("right", right, count[3] + count[1], high);
+  const net = count[1] - count[2];
+  byId("net").textContent = signed(net) + (Math.abs(net) === 1 ? " win" : " wins");
+  byId("net").className = net === 0 ? "" : net > 0 ? "gainText" : "lossText";
+  byId("points").textContent = signed(100 * net / items.length) + " pp";
+  byId("ratio").textContent = right.ms === null
+    ? "No measured latency ratio"
+    : (right.ms / left.ms).toFixed(2) + "× the reference latency";
+  byId("gridTitle").textContent = items.length + " paired outcomes";
+  const legend = byId("legend");
+  legend.replaceChildren();
+  for (const i of [3,0,1,2]) {
+    const part = node("span");
+    part.append(marker(i), states[i], node("b", count[i]));
+    legend.append(part);
+  }
+  direction.value = "all";
+  listChanges();
+}
+
+const {wins, trials} = data.main;
+byId("mainScore").textContent =
+  wins.toLocaleString("en-US") + " / " + trials.toLocaleString("en-US") +
+  "  ·  " + (100*wins/trials).toFixed(2) + "%";
+for (const [index,pair] of data.pairs.entries()) {
+  const title = index === 0 ? "Optional-IDM · First frame → Generated video"
+    : "Default → " + (pair.right.startsWith("optional_") ? "Optional-IDM · " : "") +
+      data.runs[pair.right].label;
+  selector.add(new Option(title, pair.right + "-vs-" + pair.left));
+}
+selector.onchange = refresh;
+direction.onchange = listChanges;
+for (const button of document.querySelectorAll("[data-suite]")) {
+  button.onclick = () => {
+    suite = button.dataset.suite;
+    for (const b of document.querySelectorAll("[data-suite]")) {
+      b.setAttribute("aria-pressed", String(b === button));
+    }
+    refresh();
+  };
+}
+refresh();
+</script>
+</body>
+</html>
