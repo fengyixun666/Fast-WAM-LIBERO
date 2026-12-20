@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="376" viewBox="0 0 1120 376" role="img">
+<title>One frame supplies all ten action updates</title>
+<rect x="0" y="0" width="1120" height="376" rx="0" fill="#f4f7fa"/>
+<text x="36" y="40" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="16" fill="#00766d" text-anchor="start">FAST-WAM   /   NATIVE INFERENCE</text>
+<text x="1084" y="40" font-family="Arial, Liberation Sans, sans-serif" font-weight="600" font-size="15" fill="#49647b" text-anchor="end">LIBERO    •    BATCH 1</text>
+<text x="35" y="87" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="34" fill="#142c43" text-anchor="start">One frame supplies all ten action updates</text>
+<rect x="36" y="122" width="235" height="98" rx="8" fill="#142c43"/>
+<text x="55" y="162" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="24" fill="white" text-anchor="start">Current view</text>
+<text x="55" y="195" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="19" fill="#e3f4f3" text-anchor="start">98 visual tokens</text>
+<rect x="326" y="122" width="255" height="98" rx="8" fill="#00766d"/>
+<text x="345" y="162" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="24" fill="white" text-anchor="start">Video expert</text>
+<text x="345" y="195" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="19" fill="#e3f4f3" text-anchor="start">5B  /  1 forward pass</text>
+<rect x="636" y="122" width="448" height="98" rx="8" fill="#142c43"/>
+<text x="655" y="162" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="24" fill="white" text-anchor="start">Action expert</text>
+<text x="655" y="195" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="19" fill="#e3f4f3" text-anchor="start">1B  /  10 denoising steps</text>
+<path d="M280 171 H316 m-8 -6 l8 6 -8 6" stroke="#49647b" fill="none" stroke-width="2.4"/>
+<path d="M589 171 H627 m-8 -6 l8 6 -8 6" stroke="#49647b" fill="none" stroke-width="2.4"/>
+<rect x="326" y="244" width="255" height="58" rx="8" fill="#d6eeea"/>
+<text x="345" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="21" fill="#00766d" text-anchor="start">K/V at all 30 layers</text>
+<rect x="636" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="656" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">1</text>
+<rect x="681" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="701" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">2</text>
+<rect x="726" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="746" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">3</text>
+<rect x="771" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="791" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">4</text>
+<rect x="816" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="836" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">5</text>
+<rect x="861" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="881" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">6</text>
+<rect x="906" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="926" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">7</text>
+<rect x="951" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="971" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">8</text>
+<rect x="996" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="1016" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">9</text>
+<rect x="1041" y="244" width="40" height="58" rx="8" fill="#d6eeea"/>
+<text x="1061" y="280" font-family="Arial, Liberation Sans, sans-serif" font-weight="700" font-size="20" fill="#00766d" text-anchor="middle">10</text>
+<path d="M590 273 H627 m-8 -6 l8 6 -8 6" stroke="#49647b" fill="none" stroke-width="2.4"/>
+<path d="M452 220v24 M860 220v24" stroke="#00766d" stroke-width="2"/>
+<text x="36" y="348" font-family="Arial, Liberation Sans, sans-serif" font-weight="400" font-size="21" fill="#49647b" text-anchor="start">One call predicts 32 actions. The policy executes 10 before the next observation.</text>
+</svg>

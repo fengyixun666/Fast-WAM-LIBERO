@@ -1,103 +1,102 @@
-# Fast-WAM 复现与推理分析 · LIBERO
+# Fast-WAM · 预测未来画面，值得多等多久？
 
-[English](README_EN.md)  ·  [工程复盘](docs/engineering.zh-CN.md)  ·  [实验录像](docs/media.md)  ·  [模型结构](docs/architecture.md)  ·  [复现指南](docs/reproduction.md)
+[English](README_EN.md) · [实验日志](docs/engineering.zh-CN.md) · [模型与掩码](docs/architecture.md) · [录像索引](docs/media.md) · [复现指南](docs/reproduction.md)
 
-我用 Fast-WAM 的公开权重在 LIBERO 上复现了 4 个任务套件，**2,000 轮中成功 1,943 轮（97.15%）**。在另一组对照实验中，固定 Optional-IDM 权重，比较首帧模式和显式生成未来视频两种路径的成功率与推理延迟。
+用 Fast-WAM 公开权重在 LIBERO 的 **40 项任务上完成 2,000 轮评测，成功 1,943 轮（97.15%）**。为了判断是否值得在每次规划前先生成未来视频，我把相同初始状态下的任务结果和推理耗时放在一起比较。
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="白杯与布丁任务中，两条推理路径在试次 2 和 9 上的结果正好相反。点击查看完整对照。"></a>
 </p>
 
-*Long 任务 6。左列只用首帧，右列显式预测视频。每个格子内是外部和腕部视角。两行分别取初始化编号 2 和 9。动图抽帧加速，HELD 表示该局已结束并停在最后一帧。*
+*把白杯放到盘里，再把布丁放到盘子右侧。左列直接根据当前画面规划，右列先生成未来视频。上排试次 2 只有左边成功，下排试次 9 只有右边成功。点击动图看完整回放。*
 
-[全部 11 对翻转 · 66 秒](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4)  ·  [白杯与布丁 · 四路对照](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4)  ·  [双壶上灶 · 完整四路对照](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4)  ·  [预测与仿真画面](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4)
+两种模式在这个任务中各成功 9 次。只看成功率会漏掉一个细节，**它们失败在不同的初始场景**。我把对照扩到 Goal 和 Long 两个套件，按任务和初始状态编号逐一配对。
 
-## 同一任务，两种模式各成功 9 次
+## 同一份权重，200 对试次中有 11 对结果不同
 
-Long 任务 6 要求把白杯放到盘子上，再把巧克力布丁放到盘子右侧。两种模式使用相同的 10 个初始化编号，各失败一次。
+固定 Optional-IDM 权重和采样偏移，分别运行首帧模式和显式视频预测模式。每次预测 32 个动作点，执行前 10 个后重新观察。
 
-- **试次 2**　首帧模式成功，显式生成视频的模式运行到 700 步上限。
-- **试次 9**　首帧模式运行到上限，显式生成视频的模式成功。
+| 推理方式 | Goal | Long | 合计 | 单次模型调用 |
+|---|---:|---:|---:|---:|
+| 首帧直接预测动作 | 97/100 | 95/100 | **192/200** | **132.19 ms** |
+| 先生成未来视频 | 97/100 | 96/100 | **193/200** | **424.31 ms** |
 
-在 Goal 和 Long 的 200 对试次中，显式生成视频后有 **6 次由失败变为成功，5 次由成功变为失败**。其余 189 对结果相同。
+加入未来视频后，6 次由失败变成功，5 次由成功变失败。**净增 1 次成功，实测调用耗时约为 3.21 倍。** 在这组任务上，我会优先部署首帧模式，把额外计算留给值得进一步验证的场景。耗时来自单卡 A800 的独立测试，文本已预编码，计时范围为一次模型调用。
 
-**11 对结果翻转**　每组对照都来自同一任务和初始化编号。点击动图看 66 秒完整版。
+![200 对结果矩阵与模型调用时间](assets/overview.svg)
 
 [![11 对结果翻转 · 加速预览](assets/media/changes.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4)
 
-![逐局对照矩阵和单独测得的模型调用延迟](assets/overview.svg)
+*全部 11 对结果变化，点击查看 66 秒录像。按 [时间索引](docs/media.md) 定位具体任务，或直接查看 [配对记录](data/tasks.csv)。*
 
-首帧模式成功 192 次，显式视频模式成功 193 次。在单张 A800 上另测模型调用延迟，预先编码文本后，均值分别为 132.19 和 424.31 ms。显式生成视频的耗时为首帧模式的 **3.21 倍**。两条路径的编译选项也有差异，单次对照不足以判断多生成视频是否稳定改善任务表现。
+## 为什么只看首帧也能出动作？
 
-## LIBERO 主评测
+![Action expert](assets/attention.svg)
 
-原版 Fast-WAM 在 4 个套件上各评测 10 个任务，每个任务运行 50 次。下图每列展示一个成功样本的首帧和末帧，列顶数字为该套件全部 500 轮的结果。
+训练时，5B 视频专家学习预测未来，1B 动作专家学习生成动作。两个专家在注意力层交换信息。下面三行是我核对的读取关系，行表示谁在读，列表示能读到谁。
 
-![四个套件各取一个成功案例，比较仿真首帧与末帧](assets/media/suites.jpg)
+| 原版训练掩码 | 当前画面 · 98 个 token | 未来画面 · 196 个 token | 动作 · 32 个 token |
+|---|:---:|:---:|:---:|
+| 当前画面 | ✓ | — | — |
+| 未来画面 | ✓ | ✓ | — |
+| 动作 | ✓ | — | ✓ |
 
-57 次失败中，**26 次来自 Long**。400 轮预跑和 1,800 轮消融均单独统计。
+当前画面只读自身，动作从当前画面取视觉信息，所以推理时可以跳过未来帧。若放开第一行的未来列，动作在第二层就可能经由当前画面间接读到未来。仓库里的 [掩码追踪工具](tools/attention_mask.py) 可以切换这条连接，逐层检查信息从哪里来。
 
-[逐任务结果](data/tasks.csv) · [评测日志与续跑记录](docs/engineering.zh-CN.md) · [统计方法](docs/evaluation.md)
+Optional-IDM 训练时随机切换动作能看到的画面范围。同一套权重因此支持上面两种推理方式。[架构详解](docs/architecture.md)
 
-### 复现中的三个问题
+## 复现基准与拆解推理时间
 
-| 问题 | 处理与验证 |
-|---|---|
-| 安装后仍无法导入 LIBERO | 可编辑安装生成的包映射为空。改用兼容模式后，在源码目录之外验证导入，并检查四套任务加载与离屏渲染 |
-| 第 31 步报缓存目录只读 | 前 30 步用于等待环境稳定，第 31 步首次触发策略编译。将 Triton 和 Inductor 缓存改到可写目录后，Spatial 单任务运行成功 |
-| 不同配置的任务用时难以直接比较 | 将默认配置和 5 步去噪组都限定到 Goal 和 Long，平均每任务用时分别为 92.91 和 88.34 秒。模型调用延迟另行测量 |
+原版采用采样偏移 5.0，每项任务运行 50 个初始编号。评测中途切到 4 个并行进程续跑。以任务结果和试次编号核对 2,019 份录像，定位到同一任务重复保存的 19 段。最终按 2,000 个独立编号计分。
 
-<details>
-<summary>续跑记录 · 为什么 2,000 轮评测有 2,019 段录像？</summary>
+![四套任务的起点、终点和成功率](assets/media/suites.jpg)
 
-评测器每轮保存录像，跑完一个任务的 50 轮才写入任务结果。切换到 4 个进程续跑时，Spatial 任务 4 已保存了前 19 轮录像。该任务从头重跑，编号 0–18 各留下两份录像。当时的评测日志已按任务结果汇总，成功率为 97.15%。
+57 次失败中，26 次集中在 Long。我用 CUDA Event 逐段测量图像编码、视觉预填和动作去噪，追踪一次生成 32 个动作点的时间。下表固定原版权重和 10 步去噪，每项预热 5 次后测 20 次。
 
-[录像索引](data/recordings.csv) · [核对脚本](tools/audit_recordings.py)
+| 改动 | 计时范围 | 平均耗时 | 加速 |
+|---|---|---:|---:|
+| 每步重算画面 → 缓存首帧 K/V | 视频和动作核心计算 | 850.69 → 468.34 ms | **1.82×** |
+| 复用 K/V，再开启编译 | 同一核心计算 | 468.34 → 75.78 ms | **6.18×** |
+| 启用编译前后，均复用 K/V | 完整模型调用，文本已编码 | 484.85 → 92.38 ms | **5.25×** |
 
-</details>
+**首帧 KV Cache** 让视频专家只运行一次。动作专家在 10 步去噪中始终读取同一份视觉特征。**torch.compile** 优化每一步的计算，reduce-overhead 模式还能通过 CUDA Graph 批量提交 GPU 操作。单看动作去噪，耗时由 426.20 降至 59.57 ms。两项优化合计让核心计算提速 **11.23 倍**。[分项数据](data/timing.csv) · [计时脚本](tools/profile_latency.py) · [续跑复盘](docs/engineering.zh-CN.md)
 
-## 推理延迟与消融实验
+## 1,400 轮消融 · 算几步，走几步？
 
-| 对照条件 | 测量范围 | 单张 A800 实测 |
-|---|---|---:|
-| 每步重算视觉 → 复用首帧 KV 并编译 | 原版，10 步去噪，视觉和动作核心计算 | 850.69 → 75.78 ms |
-| 即时执行 → 编译，双方均复用 KV | 原版，文本预编码，完整模型调用 | 484.85 → 92.38 ms |
-| 首帧条件 → 显式生成视频 | 同一 Optional-IDM 权重，文本预编码，完整模型调用 | 132.19 → 424.31 ms |
+在 Goal 和 Long 上分别改变去噪步数、重新观察前的执行长度和采样偏移。7 个新增配置各跑 200 轮，基线复用同任务的预跑结果。
 
-核心计算的 **11.23 倍**同时计入视觉缓存和编译的收益。整次模型调用的 **5.25 倍**以已启用视觉缓存的版本为基准。两组计时都不含仿真器执行。下图分别比较去噪步数和每次重规划前执行的动作数。
+![去噪步数、模型延迟与执行长度](assets/tradeoffs.svg)
 
-![去噪步数对模型耗时和成功率的影响，以及四种重规划间隔的比较](assets/tradeoffs.svg)
+- **模型内部算几步**　从 10 步减到 5 步，文本预编码后的调用耗时从 92.38 降到 **62.69 ms**，完成 192/200 轮，基线为 191/200。优先考虑响应速度时，我会选 5 步。
+- **机械臂走几步再看**　执行 5、10、16、32 步的成功率依次为 91.0%、**95.5%**、93.0%、89.0%。一口气走完全段时，模型失去了中途观察和纠偏的机会。
+- **采样时间点如何分布**　偏移 5.0 和 1.0 分别成功 191 和 190 次。复现保留原版权重对应的 5.0。
 
-## 预测画面与仿真观测
+[任务表](data/tasks.csv) · [评测定义](docs/evaluation.md) · [参数与命令](docs/reproduction.md)
 
-**双壶上灶 · 执行结果**　两行分别是试次 4 和 8，左列用首帧，右列显式预测未来视频。
+## 双壶上灶 · 把执行录像和未来预测放在一起看
 
 [![双壶上灶 · 四路加速预览](assets/media/moka-pots.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4)
 
-**同一任务 · 预测与仿真对照**
+*两行是试次 4 和 8。左列采用首帧模式，右列先预测视频。观察第二只壶是否离开原位并放到灶上。*
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4"><img src="assets/media/prediction.gif" width="510" alt="双壶上灶任务，预测在上，仿真观测在下"></a>
 </p>
 
-*Long 任务 8，试次 5。上排是模型预测，下排是仿真画面。每一排左侧是外部视角，右侧是腕部视角。*
+*同一任务的试次 5。上排预测，下排仿真观测。短片按重新规划的窗口拼接，每个窗口最多比较当前、第 4 和第 8 步。*
 
-策略每执行 10 个动作就重新规划，视觉采样间隔为 4 个动作。对照视频由多个短窗口拼接而成，每个完整窗口只比较当前帧、第 4 步和第 8 步。平均 PSNR 为 **30.55 dB**，其中包含当前帧。任务成败由仿真器判定。
+视频模式的平均 PSNR 为 **30.55 dB**，计算包含当前帧。评测时把画面相似度和仿真器的任务判定分开记录，重点复查物体是否随夹爪移动、放置位置是否满足任务要求。
 
-## 复算与复现
-
-在仓库根目录用 Python 3.10 或更高版本执行。以下命令只用标准库，无需权重和 GPU。
+## 复核实验
 
 ```bash
 python -m fastwam_eval
 python -m tools.audit_recordings
-python -m tools.explore
 python -m tools.attention_mask --layers 2 --open-current
+python -m tools.explore
 python -m unittest discover -s tests
 ```
 
-- 双击 `outputs/report.html`，切到 Long，查看任务 6 这一列对应的两次结果翻转。任务和试次从 0 编号。
-- 双击 [showcase.html](showcase.html)，在本地浏览录像和逐帧对照。下载时保留完整仓库目录。
-- [评测命令生成器](tools/plan_libero.py)与[模型调用计时工具](tools/profile_latency.py)默认输出计划。重新运行模型须按[环境与权重说明](docs/reproduction.md)准备依赖。
+以上命令用 Python 3.10+ 标准库即可运行。打开 `outputs/report.html` 按试次筛选，下载仓库后可用 [离线播放器](showcase.html) 跳转录像。
 
-模型、权重、KV 复用和编译实现来自 [Fast-WAM 上游](https://github.com/yuantianyuan01/FastWAM)。我主要负责环境搭建、评测与消融、性能分析和结果核验。[实现分工与来源](PROVENANCE.md) · [论文](https://arxiv.org/abs/2603.16666)
+[模型与推理实现](https://github.com/yuantianyuan01/FastWAM) · [论文](https://arxiv.org/abs/2603.16666) · [项目分工](PROVENANCE.md)

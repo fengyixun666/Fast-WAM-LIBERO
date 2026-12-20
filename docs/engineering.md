@@ -12,6 +12,14 @@ libero_spatial libero_object libero_goal libero_10 Overall
 
 The recording audit and trial-by-trial analysis were conducted after the runs. The policy, attention masks, visual KV reuse, compiler paths and persistent workers come from the upstream project.
 
+## Inside one model call
+
+I kept the native checkpoint and ten action steps fixed. The video expert sees the same observation, instruction and proprioception throughout a plan. I measured the effect of computing visual keys and values once per layer, then enabled compilation with that cache in place.
+
+![Visual prefill and repeated action updates](../assets/attention.svg)
+
+**Two first-frame baselines.** The native checkpoint and Optional-IDM first-frame mode share the same prediction routine with 98 visual tokens and ten action steps. Native ran on GPU 5 in 92.38 ms and Optional first-frame on GPU 0 in 132.19 ms. Action denoising took 59.57 and 84.27 ms respectively. Attributing the 39.81 ms gap requires interleaved measurements on the same device. For the video-generation comparison I use the 132.19 ms baseline from the same Optional checkpoint.
+
 ## 1. Resolving the LIBERO import
 
 The installer listed LIBERO as installed, but `import libero.libero` raised `ModuleNotFoundError: No module named 'libero'` before the simulator could initialize.

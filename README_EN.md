@@ -1,103 +1,94 @@
-# Fast-WAM on LIBERO
+# Fast-WAM · When is predicting future video worth the wait?
 
-[中文](README.md) · [Engineering log](docs/engineering.md) · [Video index](docs/media.md) · [Attention paths](docs/architecture.md) · [Reproduction guide](docs/reproduction.md)
+[中文](README.md) · [Engineering log](docs/engineering.md) · [Attention paths](docs/architecture.md) · [Videos](docs/media.md) · [Reproduction](docs/reproduction.md)
 
-I reproduced the four LIBERO suites with released Fast-WAM weights, reaching **1,943 successes in 2,000 trials (97.15%)**. A separate comparison uses the same Optional-IDM checkpoint for both inference paths to measure what explicit video generation costs and which outcomes change.
+I evaluated the released Fast-WAM policy on 40 LIBERO tasks. It completed **1,943 of 2,000 trials (97.15%)**. A second experiment asked how much a robot gains by generating a video of the future before committing to an action.
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="White mug and chocolate pudding. Rows are initializations 2 and 9. The two modes fail on opposite trials."></a>
 </p>
 
-*Long task 6. Left column uses the first frame. Right column generates video. Each cell shows the external and wrist cameras. The preview samples simulation frames. HELD marks the final frame of an episode that finished earlier.*
+*Place the mug on the plate, then the pudding to its right. The first-frame policy succeeds in the top row, the video-conditioned policy in the bottom row. Click any preview for the full clip.*
 
-[All 11 changed pairs · 66 s](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4) · [Mug and pudding](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4) · [Full moka pot comparison](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4) · [Prediction and simulator](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4)
+Both modes scored 9/10 on this task. Matching runs by task and initial state revealed different failures. I extended that comparison to 200 pairs across Goal and Long.
 
-## Two 9/10 scores, two different failures
+## Eleven pairs changed outcome
 
-Long task 6 requires placing the white mug on the plate and the chocolate pudding to its right. The two modes used the same ten initialization indices. Each failed once.
+Both modes used the same Optional-IDM checkpoint and a sampling shift of 1. The robot executes ten actions from each 32-action plan before observing again.
 
-- **Trial 2** succeeded with first-frame conditioning. The generated-video path reached the 700-step limit.
-- **Trial 9** reversed that outcome. The generated-video path succeeded and the first-frame path timed out.
+| Inference path | Goal | Long | Total | Mean model call |
+|---|---:|---:|---:|---:|
+| Current frame | 97/100 | 95/100 | **192/200** | **132.19 ms** |
+| Generate future video first | 97/100 | 96/100 | **193/200** | **424.31 ms** |
 
-Across 200 matched Goal and Long trials, video generation turned **six failures into successes and five successes into failures**. The other 189 outcomes stayed the same.
+Explicit video prediction recovered six failures and lost five successes. **One additional success came with a 3.21× ratio in measured latency.** I would start with the first-frame policy for this workload. Timings use separate A800 runs with precomputed text embeddings.
 
-**All 11 changed outcomes.** Each pair shares a task and initialization. Click the preview for the full 66-second reel.
+![Paired outcomes and mean latency](assets/overview.svg)
 
 [![Accelerated preview of 11 paired runs](assets/media/changes.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4)
 
-![A matched outcome matrix for 200 rollouts with a separate latency comparison](assets/overview.svg)
+*All 11 reversals in 66 seconds. [Chapter index](docs/media.md) · [Task-level results](data/tasks.csv)*
 
-The two modes completed **192/200 and 193/200 trials**. In a separate A800 benchmark with pre-encoded text, the mean call times were 132.19 and 424.31 ms. The video path took **3.21× as long**. Compilation settings also differed between the two paths. A net gain of one trial is insufficient to establish a reliable improvement.
+## How the action expert can skip future video
 
-## Main LIBERO evaluation
+![Action expert](assets/attention.svg)
 
-The original Fast-WAM checkpoint ran on four suites with ten tasks per suite and 50 trials per task. The images show the first and last recorded frames of one successful trial per suite. Each column reports the full 500-trial result.
+The 5B video expert learns to predict visual changes. The 1B action expert uses the current observation. Their hidden states meet in attention. Each row of the native training mask shows which groups a query can read.
 
-![Examples from Spatial, Object, Goal and Long](assets/media/suites.jpg)
+| Query | Current · 98 tokens | Future · 196 | Action · 32 |
+|---|:---:|:---:|:---:|
+| Current | ✓ | — | — |
+| Future | ✓ | ✓ | — |
+| Action | ✓ | — | ✓ |
 
-Long accounted for **26 of the 57 failures**. The main score comes from completed task records. The 400 pilot trials and 1,800 ablation trials are reported separately.
+Allow the current frame to read the future and a two-layer path can leak future information into actions. The [mask tracer](tools/attention_mask.py) makes this dependency testable. Optional-IDM trains with two conditioning masks so that a single checkpoint supports both inference modes. [Architecture](docs/architecture.md)
 
-[Task results](data/tasks.csv) · [Run history and restart behavior](docs/engineering.md) · [Scoring protocol](docs/evaluation.md)
+## Reproducing LIBERO and profiling the model
 
-### Reproduction issues
+I ran 50 trials per task with sampling shift 5.0. Resuming with four workers duplicated 19 recordings for a partially completed task. Joining on suite, task and trial ID reconciled 2,019 recordings with 2,000 scored outcomes. Long accounted for 26 of the 57 failures.
 
-| Symptom | Diagnosis and verification |
-|---|---|
-| LIBERO installed but import failed | The editable installer generated an empty package mapping. Compatibility mode restored imports outside the source tree. All four suites loaded and offscreen rendering passed. |
-| Read-only cache error at step 31 | The first 30 steps settle the scene. Step 31 triggers policy compilation. Moving the Triton and Inductor caches to writable directories allowed the Spatial smoke test to finish. |
-| Task times covered different suites | Restricting both runs to Goal and Long gives 92.91 seconds per task at ten steps and 88.34 at five. Model latency was measured separately. |
+![Start and end frames from four suites](assets/media/suites.jpg)
 
-<details>
-<summary>Run history · Why 2,000 trials produced 2,019 videos</summary>
+I used CUDA events on an A800 with five warm-ups and 20 measurements per function. The native checkpoint generated 32 actions with ten denoising steps.
 
-The evaluator saves videos after each trial and writes a task result after all 50 trials. Before the switch to four workers, Spatial task 4 had already produced 19 videos. The task restarted at trial 0, leaving two recordings for each index from 0 to 18. The original score was computed from the task records.
+| Change | Scope | Mean latency | Speedup |
+|---|---|---:|---:|
+| Recompute visuals → reuse first-frame K/V | Video and action core | 850.69 → 468.34 ms | **1.82×** |
+| Compile the cached path | Same core | 468.34 → 75.78 ms | **6.18×** |
+| Compile with K/V active on both sides | Full model call with cached text | 484.85 → 92.38 ms | **5.25×** |
 
-[Recording index](data/recordings.csv) · [Audit script](tools/audit_recordings.py)
+A single visual pass supplies the K/V tensors for all ten action updates. Compilation optimizes each pass and can reduce launch overhead through CUDA Graphs. Action denoising alone fell from 426.20 to 59.57 ms. Combining caching and compilation accelerated the core **11.23×**. [Measurements](data/timing.csv) · [Profiler](tools/profile_latency.py) · [Run history](docs/engineering.md)
 
-</details>
+## 1,400 additional trials on Goal and Long
 
-## Inference latency and ablations
+Seven settings each used 200 trials. The reference reused the same two suites from the pilot.
 
-| Configuration change | Measurement | Mean on one A800 |
-|---|---|---:|
-| Repeated vision → KV reuse and compilation | Original checkpoint, 10 steps, visual and action core | 850.69 → 75.78 ms |
-| Eager → compiled, KV reused in both | Original checkpoint, cached-text model call | 484.85 → 92.38 ms |
-| First frame → generated video | One Optional-IDM checkpoint, cached-text model call | 132.19 → 424.31 ms |
+![Denoising and replanning sweeps](assets/tradeoffs.svg)
 
-The **11.23×** core ratio combines caching and compilation. The **5.25×** model-call ratio starts from a baseline that already uses KV reuse. Both exclude simulation. The sweeps below vary denoising steps and replanning intervals separately.
+- **Denoising.** Five steps took **62.69 ms** per call with cached text and completed 192/200 trials. Ten steps took 92.38 ms and completed 191/200.
+- **Replanning.** Executing 5, 10, 16 or 32 actions per observation yielded 91.0%, **95.5%**, 93.0% and 89.0% success respectively.
+- **Sampling shift.** Shifts 5.0 and 1.0 completed 191 and 190 trials. I kept the original checkpoint's 5.0 setting.
 
-![Denoising steps and replanning intervals on 200 matched Goal and Long trials](assets/tradeoffs.svg)
-
-## Forecasts and simulator observations
-
-**Two moka pots · rollouts.** Rows show trials 4 and 8. The first-frame policy is on the left and explicit video prediction on the right.
+## Two moka pots on the stove
 
 [![Accelerated four-way moka pot comparison](assets/media/moka-pots.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4)
 
-**Same task · forecast and simulated observation**
+*Trials 4 and 8. The first-frame policy runs on the left. Watch where the second pot ends up.*
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4"><img src="assets/media/prediction.gif" width="510" alt="Two moka pots on the stove. Prediction above, simulation below."></a>
 </p>
 
-*Long task 8, trial 5. Top row is predicted video. Bottom row is the simulator. Each row contains the external and wrist views.*
+*Trial 5. Forecasts above, simulator observations below. Each prediction window compares up to three frames at offsets 0, 4 and 8. The mean PSNR of 30.55 dB includes the current observation. The simulator judges placement.*
 
-The policy replans after ten actions. With a stride of four, each full evaluation window contains the current image and observations after actions four and eight. The **30.55 dB** clip average includes the current image. The simulator determines task completion.
-
-## Recompute the tables and explore failure cases
-
-Use Python 3.10+ from the repository root. These commands need only the standard library.
+## Recompute the results
 
 ```bash
 python -m fastwam_eval
 python -m tools.audit_recordings
-python -m tools.explore
 python -m tools.attention_mask --layers 2 --open-current
+python -m tools.explore
 python -m unittest discover -s tests
 ```
 
-- Open `outputs/report.html`, choose Long and inspect task 6. Task and trial IDs start at zero.
-- Open [showcase.html](showcase.html) in a local copy of the repository for the video gallery.
-- The [command planner](tools/plan_libero.py) and [model profiler](tools/profile_latency.py) default to previews. Running new experiments requires the [upstream environment and weights](docs/reproduction.md).
-
-The [upstream Fast-WAM project](https://github.com/yuantianyuan01/FastWAM) provides the model, weights, KV reuse and compiler paths. I worked on simulation setup, ablations, latency profiling and outcome validation. [Contributions and sources](PROVENANCE.md) · [Paper](https://arxiv.org/abs/2603.16666)
+Use Python 3.10+ with the standard library. Open `outputs/report.html` locally to inspect individual results, or [showcase.html](showcase.html) to replay the videos. [Upstream](https://github.com/yuantianyuan01/FastWAM) · [Paper](https://arxiv.org/abs/2603.16666) · [Contributions](PROVENANCE.md)

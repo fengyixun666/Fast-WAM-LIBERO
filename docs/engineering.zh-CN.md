@@ -12,6 +12,14 @@ libero_spatial libero_object libero_goal libero_10 Overall
 
 评测、续跑与计时记录整理如下。录像索引和同编号试次的配对分析是在实验结束后补做的。模型、掩码、KV 复用、编译路径及常驻评测进程来自上游。
 
+## 把一次模型调用拆开看
+
+第一轮计时先固定原版权重和 10 步动作去噪。视频专家只用当前帧、任务和本体条件，动作在迭代，视觉条件保持固定。于是我把每层的视觉 K/V 只计算一次，测量省下多少重复计算。第二轮保留这份缓存，单独打开编译，检查动作去噪的收益。
+
+![视觉预填与动作去噪的依赖关系](../assets/attention.svg)
+
+**两个容易混淆的首帧时间。** 原版和 Optional-IDM 的首帧模式调用同一套推理函数，都是 98 个视觉 token，动作去噪 10 步。原版在 GPU 5 上测得 92.38 ms，Optional 首帧在 GPU 0 上测得 132.19 ms。动作去噪分项分别为 59.57 和 84.27 ms。要解释这 39.81 ms 的整次调用差距，还需同卡交替计时。比较是否值得生成未来视频时，首帧基线采用同一 Optional 权重的 132.19 ms。
+
 ## 1　LIBERO 的可编辑安装
 
 安装记录中已有 LIBERO，但 `import libero.libero` 仍报 `ModuleNotFoundError: No module named 'libero'`。错误发生在仿真器初始化之前。
@@ -82,7 +90,7 @@ mkdir -p "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR" "$MPLCONFIGDIR"
 
 ![按套件复核四个成功样本的首末帧](../assets/media/suites.jpg)
 
-运行 `python -m tools.audit_recordings` 可比较[录像索引](../data/recordings.csv)与任务表，列出所有重复编号和相应帧数。帧数一致也不能证明内容逐帧相同。
+运行 `python -m tools.audit_recordings` 可比较[录像索引](../data/recordings.csv)与任务表，列出所有重复编号和相应帧数。核对键为套件、任务和试次编号。
 
 ## 4　Optional-IDM 显存报错与计时范围
 
@@ -111,7 +119,7 @@ mkdir -p "$TRITON_CACHE_DIR" "$TORCHINDUCTOR_CACHE_DIR" "$MPLCONFIGDIR"
 
 在 Goal 和 Long 上，[两条推理路径](https://github.com/yuantianyuan01/FastWAM/blob/7faa71108368fbb3b6885649f112af607427a2d4/src/fastwam/models/wan22/fastwam_optional_idm.py#L77-L120) 分别完成 **192/200 和 193/200**。独立计时中，编译并预编码文本后，平均调用耗时分别为 **132.19 和 424.31 ms**，后者是前者的 **3.21 倍**。仿真执行还包含视频解码等额外工作。
 
-逐试次配对显示，Long 任务 6 的两条路径都是 9/10。首帧路径只在试次 9 失败，生成视频的路径只在试次 2 失败。合并两个套件，显式视频路径有 6 次转好、5 次转差。净差只有 1 次，需要更多重复实验才能判断收益是否稳定。
+逐试次配对显示，Long 任务 6 的两条路径都是 9/10。首帧路径只在试次 9 失败，生成视频的路径只在试次 2 失败。合并两个套件，显式视频路径有 6 次转好、5 次转差。这 11 组场景是下一轮重复测试的优先样本。
 
 **计时比较还要统一任务集合。** 默认配置的四套件预跑平均每任务 81.54 秒，5 步去噪只测了 Goal 和 Long，平均 88.34 秒。把默认配置也限定在这两个套件后，基线为 92.91 秒。由于实际轨迹长度也影响任务总时间，模型调用延迟另用独立计时的 **92.38 → 62.69 ms** 表示。
 
