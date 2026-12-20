@@ -5,12 +5,12 @@
 I reproduced the four LIBERO suites with released Fast-WAM weights, reaching **1,943 successes in 2,000 trials (97.15%)**. A separate comparison uses the same Optional-IDM checkpoint for both inference paths to measure what explicit video generation costs and which outcomes change.
 
 <p align="center">
-  <a href="assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="White mug and chocolate pudding. Rows are initializations 2 and 9. The two modes fail on opposite trials."></a>
+  <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="White mug and chocolate pudding. Rows are initializations 2 and 9. The two modes fail on opposite trials."></a>
 </p>
 
 *Long task 6. Left column uses the first frame. Right column generates video. Each cell shows the external and wrist cameras. The preview samples simulation frames. HELD marks the final frame of an episode that finished earlier.*
 
-[All 11 changed pairs · 66 s](assets/media/changes.mp4) · [Mug and pudding](assets/media/mug-pudding.mp4) · [Full moka pot comparison](assets/media/moka-pots.mp4) · [Prediction and simulator](assets/media/prediction.mp4)
+[All 11 changed pairs · 66 s](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4) · [Mug and pudding](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4) · [Full moka pot comparison](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4) · [Prediction and simulator](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4)
 
 ## Two 9/10 scores, two different failures
 
@@ -20,6 +20,10 @@ Long task 6 requires placing the white mug on the plate and the chocolate puddin
 - **Trial 9** reversed that outcome. The generated-video path succeeded and the first-frame path timed out.
 
 Across 200 matched Goal and Long trials, video generation turned **six failures into successes and five successes into failures**. The other 189 outcomes stayed the same.
+
+**All 11 changed outcomes.** Each pair shares a task and initialization. Click the preview for the full 66-second reel.
+
+[![Accelerated preview of 11 paired runs](assets/media/changes.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4)
 
 ![A matched outcome matrix for 200 rollouts with a separate latency comparison](assets/overview.svg)
 
@@ -66,8 +70,14 @@ The **11.23×** core ratio combines caching and compilation. The **5.25×** mode
 
 ## Forecasts and simulator observations
 
+**Two moka pots · rollouts.** Rows show trials 4 and 8. The first-frame policy is on the left and explicit video prediction on the right.
+
+[![Accelerated four-way moka pot comparison](assets/media/moka-pots.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4)
+
+**Same task · forecast and simulated observation**
+
 <p align="center">
-  <a href="assets/media/prediction.mp4"><img src="assets/media/prediction.gif" width="510" alt="Two moka pots on the stove. Prediction above, simulation below."></a>
+  <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4"><img src="assets/media/prediction.gif" width="510" alt="Two moka pots on the stove. Prediction above, simulation below."></a>
 </p>
 
 *Long task 8, trial 5. Top row is predicted video. Bottom row is the simulator. Each row contains the external and wrist views.*

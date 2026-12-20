@@ -1,5 +1,7 @@
 # 画面、试次与记录 / Video index
 
+动图为抽帧预览，点击查看完整视频。 / Click each animated preview for the full video.
+
 [中文首页](../README.md) · [English](../README_EN.md) · [工程复盘](engineering.zh-CN.md) · [Local player](../showcase.html)
 
 下列录像按套件、任务和初始化编号配对，展示两条路径结果不同的试次。完整的 [200 对记录](../data/tasks.csv) 也包含结果相同的试次。
@@ -8,7 +10,9 @@ These clips pair runs by suite, task and initialization index. The [full table](
 
 ## 全部 11 对结果翻转 / All 11 changed outcomes
 
-[打开 66 秒逐局对照 / Play the 11-pair reel](../assets/media/changes.mp4)
+[![11 对试次加速预览](../assets/media/changes.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4)
+
+[打开 66 秒逐局对照 / Play the 11-pair reel](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4)
 
 200 对试次中有 11 对结果不同，全部收录在这段视频中。每对 6 秒。左列为首帧模式，右列为显式生成视频模式。每个格子同时显示外部视角和腕部视角。本地播放器支持按下表跳转。
 
@@ -30,17 +34,17 @@ Of the 200 matched trials, 11 changed outcome, 187 succeeded in both modes, and 
 
 ## 01　白杯与布丁 / Mug and pudding
 
-[![Two trial IDs on Long 6, shown from the external and wrist cameras](../assets/media/mug-pudding.jpg)](../assets/media/mug-pudding.mp4)
+[![Two trial IDs on Long 6, shown from the external and wrist cameras](../assets/media/paired.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4)
 
-[查看逐步仿真对照 / Play all 700 recorded steps](../assets/media/mug-pudding.mp4)
+[查看逐步仿真对照 / Play all 700 recorded steps](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4)
 
 任务要求把白杯放到盘子上，再把巧克力布丁放到盘子右侧。两种模式都能移动白杯，后续动作出现分歧。录像保留了完整失败过程，单凭画面无法判断遮挡或接触力是否导致失败。
 
 ## 02　双壶上灶 / Two moka pots
 
-[![The second pot remains off the stove in the lower right panel](../assets/media/moka-pots.jpg)](../assets/media/moka-pots.mp4)
+[![The second pot remains off the stove in the lower right panel](../assets/media/moka-pots.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4)
 
-[打开四路对照 / Play the paired rollouts](../assets/media/moka-pots.mp4)
+[打开四路对照 / Play the paired rollouts](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4)
 
 试次 4 中，首帧模式下第一只壶在炉边倾斜，第二只仍在原位。试次 8 中，显式视频路径把第一只壶放到了炉上，第二只仍在桌面。
 
@@ -59,9 +63,9 @@ The two modes share suite, task and initialization indices. Initial images can d
 
 ## 03　模型预测与仿真 / Prediction and observation
 
-[![Short-horizon forecasts of a two-pot task](../assets/media/prediction.jpg)](../assets/media/prediction.mp4)
+[![Short-horizon forecasts of a two-pot task](../assets/media/prediction.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4)
 
-[Long 8 · trial 5 · 14.5 s](../assets/media/prediction.mp4)
+[Long 8 · trial 5 · 14.5 s](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4)
 
 上排为预测，下排为模拟器观测。完整窗口按当前、动作 4、动作 8 的顺序排列，末尾窗口可能较短。此视频与上面特意选出的翻转样本分开。
 

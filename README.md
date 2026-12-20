@@ -5,12 +5,12 @@
 我用 Fast-WAM 的公开权重在 LIBERO 上复现了 4 个任务套件，**2,000 轮中成功 1,943 轮（97.15%）**。在另一组对照实验中，固定 Optional-IDM 权重，比较首帧模式和显式生成未来视频两种路径的成功率与推理延迟。
 
 <p align="center">
-  <a href="assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="白杯与布丁任务中，两条推理路径在试次 2 和 9 上的结果正好相反。点击查看完整对照。"></a>
+  <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="白杯与布丁任务中，两条推理路径在试次 2 和 9 上的结果正好相反。点击查看完整对照。"></a>
 </p>
 
 *Long 任务 6。左列只用首帧，右列显式预测视频。每个格子内是外部和腕部视角。两行分别取初始化编号 2 和 9。动图抽帧加速，HELD 表示该局已结束并停在最后一帧。*
 
-[全部 11 对翻转 · 66 秒](assets/media/changes.mp4)  ·  [白杯与布丁 · 四路对照](assets/media/mug-pudding.mp4)  ·  [双壶上灶 · 完整四路对照](assets/media/moka-pots.mp4)  ·  [预测与仿真画面](assets/media/prediction.mp4)
+[全部 11 对翻转 · 66 秒](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4)  ·  [白杯与布丁 · 四路对照](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4)  ·  [双壶上灶 · 完整四路对照](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4)  ·  [预测与仿真画面](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4)
 
 ## 同一任务，两种模式各成功 9 次
 
@@ -20,6 +20,10 @@ Long 任务 6 要求把白杯放到盘子上，再把巧克力布丁放到盘子
 - **试次 9**　首帧模式运行到上限，显式生成视频的模式成功。
 
 在 Goal 和 Long 的 200 对试次中，显式生成视频后有 **6 次由失败变为成功，5 次由成功变为失败**。其余 189 对结果相同。
+
+**11 对结果翻转**　每组对照都来自同一任务和初始化编号。点击动图看 66 秒完整版。
+
+[![11 对结果翻转 · 加速预览](assets/media/changes.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/changes.mp4)
 
 ![逐局对照矩阵和单独测得的模型调用延迟](assets/overview.svg)
 
@@ -66,8 +70,14 @@ Long 任务 6 要求把白杯放到盘子上，再把巧克力布丁放到盘子
 
 ## 预测画面与仿真观测
 
+**双壶上灶 · 执行结果**　两行分别是试次 4 和 8，左列用首帧，右列显式预测未来视频。
+
+[![双壶上灶 · 四路加速预览](assets/media/moka-pots.gif)](https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/moka-pots.mp4)
+
+**同一任务 · 预测与仿真对照**
+
 <p align="center">
-  <a href="assets/media/prediction.mp4"><img src="assets/media/prediction.gif" width="510" alt="双壶上灶任务，预测在上，仿真观测在下"></a>
+  <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/prediction.mp4"><img src="assets/media/prediction.gif" width="510" alt="双壶上灶任务，预测在上，仿真观测在下"></a>
 </p>
 
 *Long 任务 8，试次 5。上排是模型预测，下排是仿真画面。每一排左侧是外部视角，右侧是腕部视角。*
