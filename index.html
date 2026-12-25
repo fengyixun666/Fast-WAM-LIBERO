@@ -2,24 +2,70 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fast-WAM · 冯一洵的机器人学习实验</title>
-<meta name="description" content="在 40 个仿真任务上复现 Fast-WAM，再固定 Optional-IDM 权重，比较两种规划方式。相同起点下，加入未来画面预测后有 6 次转好、5 次转差。">
+<meta name="description" content="在 LIBERO 上复现 40 项操作任务，核对首帧视觉缓存与编译的加速收益。再用相同初始场景对比两种推理路径，分析预测未来视频的代价。">
 <link rel="stylesheet" href="assets/project.css">
 </head><body class="libero">
 <div class="wrap">
 <nav><a class="brand" href="https://fengyixun666.github.io/"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.2" d="M3 27H18M10 27L6 14L19 5L27 13M22 19L27 13L31 18"/><circle cx="6" cy="14" r="4" fill="currentColor"/></svg>冯一洵</a>
 <div class="navlinks"><a href="report.html">交互实验</a><a href="showcase.html">视频展厅</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO">GitHub ↗</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/README_EN.md">EN</a></div></nav>
-<main><div class="hero"><div>
-<div class="kicker">LIBERO   /   SIMULATION</div><h1>Fast-WAM</h1><h2>先预测未来，操作会更准吗？</h2><p>在 40 个仿真任务上复现 Fast-WAM，再固定 Optional-IDM 权重，比较两种规划方式。相同起点下，加入未来画面预测后有 6 次转好、5 次转差。</p>
-<div class="actions"><a class="primary" href="showcase.html#mug-pudding">▶　逐段看录像</a><a class="inline" href="#evidence">查看实验数据 ↓</a></div>
+<main>
+<div class="chapters" role="navigation" aria-label="项目内容"><a href="#benchmark">基准复现</a><a href="#latency">延迟拆解</a><a href="#variants">变体对比</a><a href="#ablations">超参消融</a></div>
+<div class="hero"><div>
+<div class="kicker">LIBERO   /   SIMULATION</div><h1>Fast-WAM</h1><h2><span>世界动作模型仿真复现</span><span>与推理消融分析</span></h2><p>在 LIBERO 上复现 40 项操作任务，核对首帧视觉缓存与编译的加速收益。再用相同初始场景对比两种推理路径，分析预测未来视频的代价。</p>
+<div class="actions"><a class="primary" href="showcase.html#mug-pudding">▶　逐段看录像</a><a class="inline" href="#benchmark">查看实验过程 ↓</a></div>
 </div>
 <figure><div class="stage"><div class="status"><span>LONG 06   /   TRIALS 02 + 09</span><span>LIBERO</span></div>
-<video muted playsinline loop controls preload="metadata" poster="assets/media/mug-pudding.jpg" src="assets/media/mug-pudding.mp4" aria-label="左列首帧，右列先预测视频。两行的赢家刚好相反。"></video></div>
-<figcaption>左列首帧，右列先预测视频。两行的赢家刚好相反。<a href="assets/media/mug-pudding.mp4">打开 MP4 ↗</a></figcaption></figure></div>
+<video muted playsinline loop controls preload="metadata" poster="assets/media/mug-pudding.jpg" src="assets/media/mug-pudding.mp4" aria-label="左列首帧，右列先预测视频。两种模式分别在不同试次成功。"></video></div>
+<figcaption>左列首帧，右列先预测视频。两种模式分别在不同试次成功。<a href="assets/media/mug-pudding.mp4">打开 MP4 ↗</a></figcaption></figure></div>
 <div class="strip"><div><b>97.15%</b><span>主评测成功率 · 1,943 / 2,000</span></div><div><b>92.38 ms</b><span>原版单次推理 · 文本已编码</span></div><div><b>200 对</b><span>同权重、同初始状态对照</span></div></div>
-<section id="evidence"><div><div class="kicker">EXPERIMENTS</div><h2>把每次决策的时间拆开</h2><p>在 A800 上用 CUDA Event 分项计时，固定 10 步动作去噪。切换对照，查看缓存、编译和生成未来画面分别影响了哪一段。</p><a class="inline" href="report.html">查看 200 对试次 →</a></div>
-<div class="panel"><div class="choices"><button type="button">视觉缓存</button><button type="button">编译</button><button type="button">未来预测</button></div><div aria-live="polite"><div class="row"><div><span></span><strong></strong></div><div class="track"><i></i></div></div><div class="row"><div><span></span><strong></strong></div><div class="track"><i></i></div></div><p id="finding"></p></div></div></section>
-<section class="study"><figure><a href="showcase.html#changes"><img loading="lazy" src="assets/media/changes.gif" alt="11 对结果变化 · 加速预览"></a><figcaption>11 对结果变化 · 加速预览</figcaption></figure>
-<div><div class="kicker">MATCHED TRIALS</div><h2>平均分相同，失败场景不同</h2><p>把白杯放上盘子，再把布丁移到右侧。两种模式各成功 9 次。只看总分会忽略试次 2 和 9 上的分歧。逐局核对后，我剪出了全部 11 对结果改变的录像。</p><div class="actions"><a class="inline" href="showcase.html#changes">播放完整录像 →</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/docs/engineering.zh-CN.md">实验记录 ↗</a></div></div></section></main>
+<div id="evidence">
+<section id="benchmark" class="chapter">
+  <div class="chapter-copy">
+    <h2>基准复现</h2>
+    <h3>每项任务 50 轮，共 2,000 轮</h3>
+    <p>原版使用 5B 视频专家与 1B 动作专家。3×3 分组掩码使动作可以读取当前画面，推理时可跳过未来视频生成。</p><p>采样偏移设为 5.0。四卡并行续跑后，我用套件、任务和试次编号核对 2,019 份录像，识别出 19 份重复记录。57 次失败都用完了动作预算。下面三段录像分别展示了顺序、抓取和视野问题。</p>
+    <div class="links"><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/docs/engineering.zh-CN.md">复现日志 ↗</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/docs/architecture.md">掩码原理 ↗</a></div>
+  </div>
+  <div class="chapter-data"><figure><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/data/tasks.csv"><img loading="lazy" src="assets/media/suites.jpg" alt="四个套件的初始和结束状态"></a><figcaption>各套件均为 500 轮。Long 占 57 次失败中的 26 次。</figcaption></figure></div>
+  <div class="timeouts" aria-label="基准复现失败录像">
+    <a href="showcase.html#drawer"><img loading="lazy" src="assets/media/drawer.jpg" alt="顺序颠倒的全局与腕部画面"><span>▶　Goal 3 · 17</span><b>顺序颠倒</b><p>抽屉还没拉开，机械臂就先拿起碗，最后举着碗停在柜子上方。</p></a>
+    <a href="showcase.html#bottle"><img loading="lazy" src="assets/media/bottle.jpg" alt="抓空悬停的全局与腕部画面"><span>▶　Goal 9 · 16</span><b>抓空悬停</b><p>酒瓶仍立在桌面上，空夹爪却移到酒架上方，一直悬停到超时。</p></a>
+    <a href="showcase.html#occlusion"><img loading="lazy" src="assets/media/occlusion.jpg" alt="小臂自遮挡的全局与腕部画面"><span>▶　Long 6 · 10</span><b>小臂自遮挡</b><p>白杯上盘后，小臂挡住了全局视角中的布丁。腕部画面里只露出盒子一角，机械臂反复调整，没能抓起布丁。</p></a>
+  </div>
+</section>
+<section id="latency" class="chapter">
+  <div class="chapter-copy">
+    <h2>延迟拆解</h2>
+    <h3>缓存首帧后，动作去噪仍最耗时</h3>
+    <p>一次生成 32 个动作点。首帧视觉特征只算一次，动作用 10 步反复修正。再开启含 CUDA Graph 的编译，动作去噪从 426.20 降至 59.57 ms。</p><p>用 CUDA Event 分别计时。单张 A800 上预热 5 次、测量 20 次。复用首帧 KV Cache 使核心计算提速 1.82 倍。</p>
+    <details><summary>查看各模块的平均耗时（ms）</summary>
+      <div class="metrics"><table><thead><tr><th scope="col">模块</th><th scope="col">即时执行</th><th scope="col">编译后</th></tr></thead>
+      <tbody><tr><td>文本编码</td><td>26.06</td><td>26.54</td></tr><tr><td>VAE 图像编码</td><td>8.27</td><td>8.14</td></tr><tr><td>首帧 K/V 预填</td><td>42.14</td><td>16.21</td></tr><tr><td>动作去噪</td><td>426.20</td><td>59.57</td></tr><tr><td>整次调用</td><td>484.85</td><td>92.38</td></tr></tbody></table></div>
+      <p class="hint">两组都复用首帧 K/V。各项独立计时，整次调用使用已编码文本。动作去噪提速约 7.16 倍，整次调用提速 5.25 倍。</p></details>
+    <div class="links"><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/data/timing.csv">逐项计时 ↗</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/tools/profile_latency.py">计时代码 ↗</a></div>
+  </div>
+  <div class="chapter-data"><div class="panel"><div class="choices"><button type="button">视觉缓存</button><button type="button">编译</button><button type="button">未来预测</button></div><div aria-live="polite"><div class="row"><div><span></span><strong></strong></div><div class="track"><i></i></div></div><div class="row"><div><span></span><strong></strong></div><div class="track"><i></i></div></div><p id="finding"></p></div></div></div>
+</section>
+<section id="variants" class="chapter">
+  <div class="chapter-copy">
+    <h2>变体对比</h2>
+    <h3>同一权重，200 对试次中有 11 对结果不同</h3>
+    <p>用 Optional-IDM 的两种模式各跑 200 轮。只看首帧成功 192 次，显式预测未来视频成功 193 次。逐对看有 6 次转好、5 次转差。</p><p>显式生成视频时，5B 视频专家累计处理的视觉 token 数增至 33 倍。单次模型调用从 132.19 增至 424.31 ms，耗时约为 3.21 倍。相对原版的 92.38 ms，则为 4.59 倍。</p>
+    <details><summary>33 倍的视觉 token 数怎么算？</summary><p>首帧路径只读一次 98 个视觉 token。显式预测路径对 294 个 token 做 10 步视频去噪，再读一次整段来建立缓存。累计处理量之比为 294 × 11 ÷ 98 = 33。</p></details>
+    <div class="links"><a href="report.html">逐局对照 ↗</a><a href="showcase.html#prediction">预测与仿真 ↗</a><a href="showcase.html#moka-pots">双壶上灶 ↗</a></div>
+  </div>
+  <div class="chapter-data"><figure><a href="showcase.html#changes"><img loading="lazy" src="assets/media/changes.gif" alt="配对试次回放"></a><figcaption>点击观看 11 对结果不同的试次，完整录像 66 秒。</figcaption></figure></div>
+</section>
+<section id="ablations" class="chapter">
+  <div class="chapter-copy">
+    <h2>超参消融</h2>
+    <h3>7 组配置，1,400 轮额外评测</h3>
+    <p>固定原版权重并复用 Goal 和 Long 的基线。把去噪从 10 步降至 5 步，调用耗时从 92.38 降到 62.69 ms，提速 1.47 倍，5 步组成功 192/200 次（96%）。</p><p>重规划决定执行多久再看环境。每 10 步重规划的成功率为 95.5%，比每 5 步、32 步重规划分别高 4.5 和 6.5 个百分点。采样偏移 5.0 和 1.0 分别成功 191 和 190 次。</p>
+    <div class="links"><a href="report.html">切换消融设置 ↗</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/data/tasks.csv">查看任务记录 ↗</a></div>
+  </div>
+  <div class="chapter-data"><figure><a href="report.html"><img loading="lazy" src="assets/tradeoffs.svg" alt="去噪与重规划指标"></a><figcaption>每个配置覆盖相同的 20 项任务，每项 10 轮。</figcaption></figure></div>
+</section>
+</div></main>
 <footer><a href="https://fengyixun666.github.io/">返回个人主页</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/PROVENANCE.md">实现分工与来源</a><a href="https://fengyixun666.github.io/LingBot-VA-UR5/">另一个项目　<b>LingBot-VA-UR5 ↗</b></a></footer></div>
 <script type="application/json" id="comparisons">[
   {

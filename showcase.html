@@ -189,6 +189,54 @@ const info = {
         "Six gains and five losses. Each six-second excerpt samples the longer side uniformly and holds the last frame of the shorter side."
       ],
       "fps": 24
+    },
+    {
+      "label": "GOAL 3   /   TRIAL 17",
+      "file": "drawer",
+      "t": 0,
+      "title": [
+        "顺序颠倒",
+        "Task order"
+      ],
+      "desc": [
+        "抽屉还没拉开，机械臂就先拿起碗，最后举着碗停在柜子上方。",
+        "The robot lifts the bowl before opening the drawer and holds it above the closed cabinet."
+      ],
+      "poster": "drawer",
+      "fps": 24,
+      "benchmark": true
+    },
+    {
+      "label": "GOAL 9   /   TRIAL 16",
+      "file": "bottle",
+      "t": 0,
+      "title": [
+        "抓空悬停",
+        "Empty grasp"
+      ],
+      "desc": [
+        "酒瓶仍立在桌面上，空夹爪却移到酒架上方，一直悬停到超时。",
+        "The bottle stays upright on the table while the empty gripper hovers over the rack until timeout."
+      ],
+      "poster": "bottle",
+      "fps": 24,
+      "benchmark": true
+    },
+    {
+      "label": "LONG 6   /   TRIAL 10",
+      "file": "occlusion",
+      "t": 0,
+      "title": [
+        "小臂自遮挡",
+        "Self-occlusion"
+      ],
+      "desc": [
+        "白杯上盘后，小臂挡住了全局视角中的布丁。腕部画面里只露出盒子一角，机械臂反复调整，没能抓起布丁。",
+        "After placing the mug, the forearm blocks the pudding in the fixed view. Only a corner remains in the wrist view. Repeated adjustments end without a grasp."
+      ],
+      "poster": "occlusion",
+      "fps": 24,
+      "benchmark": true
     }
   ],
   "cases": [
@@ -277,7 +325,6 @@ function refresh(){
   $("next").textContent=tr("+1 帧","+1 frame");
   $("keyPlay").textContent=tr("播放 / 暂停","Play / pause");
   $("keyFrame").textContent=tr("逐帧查看","Step through frames");
-  for(const key of ["heading","intro","bound"]) $(key).textContent=info[key][lang];
   for(const [id,zh,en] of [["speed","回放速度","Playback rate"],["seek","视频进度","Timeline"],["full","全屏","Fullscreen"]]){
     $(id).title=tr(zh,en);
     $(id).setAttribute("aria-label",tr(zh,en));
@@ -301,6 +348,10 @@ function refresh(){
 }
 function highlight(){
   const c=clips[current];
+  $("heading").textContent=c.benchmark ? tr("基准复现 · 超时录像","Benchmark timeouts") : info.heading[lang];
+  $("intro").textContent=c.benchmark ? tr("原版 Fast-WAM，左侧为全局画面，右侧为腕部相机。","Original Fast-WAM. Fixed camera on the left, wrist camera on the right.") : info.intro[lang];
+  $("bound").textContent=c.benchmark ? tr("完整试次，原始帧序。Goal 上限 400 步，Long 上限 700 步。","Complete rollouts in recorded order. Goal has a 400-step budget and Long has 700.") : info.bound[lang];
+  $("picker").hidden=!!c.benchmark;
   $("chapter").textContent=c.title[lang];
   $("caption").textContent=c.desc[lang];
   $("time").textContent=c.label;

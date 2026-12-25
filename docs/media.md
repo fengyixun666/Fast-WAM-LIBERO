@@ -4,9 +4,21 @@
 
 [中文首页](../README.md) · [English](../README_EN.md) · [工程复盘](engineering.zh-CN.md) · [Local player](../showcase.html)
 
+## 原版主评测 · 超时录像 / Benchmark timeouts
+
+全局视角在左，腕部视角在右。三段录像保留了完整动作顺序。 / Fixed and wrist views, in original frame order.
+
+| 试次 / Trial | 现象 / Observation | 帧数 / Frames |
+|---|---|---:|
+| [▶ Goal 3 · 17](https://fengyixun666.github.io/Fast-WAM-LIBERO/showcase.html#drawer) | 顺序颠倒 / Task order | [400](../assets/media/drawer.mp4) |
+| [▶ Goal 9 · 16](https://fengyixun666.github.io/Fast-WAM-LIBERO/showcase.html#bottle) | 抓空悬停 / Empty grasp | [400](../assets/media/bottle.mp4) |
+| [▶ Long 6 · 10](https://fengyixun666.github.io/Fast-WAM-LIBERO/showcase.html#occlusion) | 小臂自遮挡 / Self-occlusion | [700](../assets/media/occlusion.mp4) |
+
+## 变体对比 / Optional-IDM comparison
+
 下列录像按套件、任务和初始化编号配对，展示两条路径结果不同的试次。完整的 [200 对记录](../data/tasks.csv) 也包含结果相同的试次。
 
-These clips pair runs by suite, task and initialization index. The [full table](../data/tasks.csv) includes unchanged outcomes. All MP4s are silent and re-encoded from the evaluation output.
+These clips pair runs by suite, task and initialization index. The [full table](../data/tasks.csv) includes unchanged outcomes. All clips are silent. The three benchmark videos retain the original H.264 stream.
 
 ## 全部 11 对结果翻转 / All 11 changed outcomes
 
