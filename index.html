@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fast-WAM · 冯一洵的机器人学习实验</title>
+<meta name="description" content="在 40 个仿真任务上复现 Fast-WAM，再固定 Optional-IDM 权重，比较两种规划方式。相同起点下，加入未来画面预测后有 6 次转好、5 次转差。">
+<link rel="stylesheet" href="assets/project.css">
+</head><body class="libero">
+<div class="wrap">
+<nav><a class="brand" href="https://fengyixun666.github.io/"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.2" d="M3 27H18M10 27L6 14L19 5L27 13M22 19L27 13L31 18"/><circle cx="6" cy="14" r="4" fill="currentColor"/></svg>冯一洵</a>
+<div class="navlinks"><a href="report.html">交互实验</a><a href="showcase.html">视频展厅</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO">GitHub ↗</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/README_EN.md">EN</a></div></nav>
+<main><div class="hero"><div>
+<div class="kicker">LIBERO   /   SIMULATION</div><h1>Fast-WAM</h1><h2>先预测未来，操作会更准吗？</h2><p>在 40 个仿真任务上复现 Fast-WAM，再固定 Optional-IDM 权重，比较两种规划方式。相同起点下，加入未来画面预测后有 6 次转好、5 次转差。</p>
+<div class="actions"><a class="primary" href="showcase.html#mug-pudding">▶　逐段看录像</a><a class="inline" href="#evidence">查看实验数据 ↓</a></div>
+</div>
+<figure><div class="stage"><div class="status"><span>LONG 06   /   TRIALS 02 + 09</span><span>LIBERO</span></div>
+<video muted playsinline loop controls preload="metadata" poster="assets/media/mug-pudding.jpg" src="assets/media/mug-pudding.mp4" aria-label="左列首帧，右列先预测视频。两行的赢家刚好相反。"></video></div>
+<figcaption>左列首帧，右列先预测视频。两行的赢家刚好相反。<a href="assets/media/mug-pudding.mp4">打开 MP4 ↗</a></figcaption></figure></div>
+<div class="strip"><div><b>97.15%</b><span>主评测成功率 · 1,943 / 2,000</span></div><div><b>92.38 ms</b><span>原版单次推理 · 文本已编码</span></div><div><b>200 对</b><span>同权重、同初始状态对照</span></div></div>
+<section id="evidence"><div><div class="kicker">EXPERIMENTS</div><h2>把每次决策的时间拆开</h2><p>在 A800 上用 CUDA Event 分项计时，固定 10 步动作去噪。切换对照，查看缓存、编译和生成未来画面分别影响了哪一段。</p><a class="inline" href="report.html">查看 200 对试次 →</a></div>
+<div class="panel"><div class="choices"><button type="button">视觉缓存</button><button type="button">编译</button><button type="button">未来预测</button></div><div aria-live="polite"><div class="row"><div><span></span><strong></strong></div><div class="track"><i></i></div></div><div class="row"><div><span></span><strong></strong></div><div class="track"><i></i></div></div><p id="finding"></p></div></div></section>
+<section class="study"><figure><a href="showcase.html#changes"><img loading="lazy" src="assets/media/changes.gif" alt="11 对结果变化 · 加速预览"></a><figcaption>11 对结果变化 · 加速预览</figcaption></figure>
+<div><div class="kicker">MATCHED TRIALS</div><h2>平均分相同，失败场景不同</h2><p>把白杯放上盘子，再把布丁移到右侧。两种模式各成功 9 次。只看总分会忽略试次 2 和 9 上的分歧。逐局核对后，我剪出了全部 11 对结果改变的录像。</p><div class="actions"><a class="inline" href="showcase.html#changes">播放完整录像 →</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/docs/engineering.zh-CN.md">实验记录 ↗</a></div></div></section></main>
+<footer><a href="https://fengyixun666.github.io/">返回个人主页</a><a href="https://github.com/fengyixun666/Fast-WAM-LIBERO/blob/main/PROVENANCE.md">实现分工与来源</a><a href="https://fengyixun666.github.io/LingBot-VA-UR5/">另一个项目　<b>LingBot-VA-UR5 ↗</b></a></footer></div>
+<script type="application/json" id="comparisons">[
+  {
+    "values": [
+      [
+        "每步重算视觉",
+        850.69,
+        "850.69 ms"
+      ],
+      [
+        "复用首帧 K/V",
+        468.34,
+        "468.34 ms"
+      ]
+    ],
+    "note": "视频和动作核心计算提速 1.82 倍。只算一次视觉，后续 10 步反复读取各层缓存。"
+  },
+  {
+    "values": [
+      [
+        "即时执行",
+        484.85,
+        "484.85 ms"
+      ],
+      [
+        "开启编译",
+        92.38,
+        "92.38 ms"
+      ]
+    ],
+    "note": "两组均已缓存视觉和文本。完整模型调用提速 5.25 倍，其中 10 步动作去噪从 426.20 降至 59.57 ms。"
+  },
+  {
+    "values": [
+      [
+        "首帧模式",
+        132.19,
+        "132.19 ms"
+      ],
+      [
+        "显式生成视频",
+        424.31,
+        "424.31 ms"
+      ]
+    ],
+    "note": "同一 Optional-IDM 权重，两个模式分别成功 192 和 193 次。两次独立计时采用各自的编译设置，调用耗时比为 3.21。"
+  }
+]</script>
+<script src="assets/project.js"></script>
+</body></html>

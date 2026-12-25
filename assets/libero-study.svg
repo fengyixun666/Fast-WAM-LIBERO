@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 354" width="1200" height="354" role="img" aria-labelledby="t d">
+  <title id="t">Fast-WAM on LIBERO · 1,943 successes across 2,000 rollouts</title>
+  <desc id="d">Independent evaluation of a world action model in simulation. A schematic robot gripper reaches towards a mug. The four LIBERO suites cover 40 tasks with 50 trials per task.</desc>
+  <defs>
+    <g id="joint">
+      <circle r="30" fill="#0f283c" stroke="#cfe3ed" stroke-width="4"/>
+      <circle r="20" fill="#284d62" stroke="#7599af" stroke-width="2"/>
+      <circle r="9" fill="#6de5c1"/>
+      <g fill="#abcbd7"><circle cx="24" r="1.7"/><circle cx="-24" r="1.7"/><circle cy="-24" r="1.7"/><circle cy="24" r="1.7"/></g>
+    </g>
+  </defs>
+  <rect width="1200" height="354" rx="14" fill="#102539"/>
+  <clipPath id="floor"><path d="M627 354V155H1180V354Z"/></clipPath><g clip-path="url(#floor)" stroke="#67cbca" opacity=".18" stroke-width="1.1">
+    <path d="M648 282 l230 88 M648 282.0 l260 -120"/>
+    <path d="M674 270 l230 88 M671 290.8 l260 -120"/>
+    <path d="M700 258 l230 88 M694 299.6 l260 -120"/>
+    <path d="M726 246 l230 88 M717 308.4 l260 -120"/>
+    <path d="M752 234 l230 88 M740 317.2 l260 -120"/>
+    <path d="M778 222 l230 88 M763 326.0 l260 -120"/>
+    <path d="M804 210 l230 88 M786 334.8 l260 -120"/>
+    <path d="M830 198 l230 88 M809 343.6 l260 -120"/>
+    <path d="M856 186 l230 88 M832 352.4 l260 -120"/>
+    <path d="M882 174 l230 88 M855 361.2 l260 -120"/>
+    <path d="M908 162 l230 88 M878 370.0 l260 -120"/>
+  </g>
+  <g font-family="Arial, sans-serif">
+    <path d="M50 52h31" stroke="#62e1bb" stroke-width="4"/>
+    <text x="96" y="59" font-size="19" font-weight="700" fill="#80e9ce" letter-spacing="3">ROBOT LEARNING  /  LIBERO</text>
+    <text x="44" y="155" font-weight="700" fill="#f6fbff" font-size="90" letter-spacing="-4">Fast-WAM</text>
+    <text x="49" y="199" fill="#c6dbe7" font-size="26">Visual prediction and the cost of action</text>
+    <path d="M50 231H587" stroke="#49677a"/>
+    <g font-size="40" font-weight="700" fill="#f2f8ff">
+      <text x="48" y="285" fill="#72e7c2">97.15%</text>
+      <text x="257" y="285">2,000</text>
+      <text x="465" y="285">40</text>
+    </g>
+    <g font-size="19" fill="#c6dbe7">
+      <text x="50" y="316">success rate</text><text x="258" y="316">rollouts</text><text x="466" y="316">tasks</text>
+    </g>
+  </g>
+  <g fill="none" stroke="#69dbc1" stroke-width="1.5" opacity=".46">
+    <path d="M709 211A210 210 0 0 1 1129 211" stroke-dasharray="3 8"/>
+    <path d="M739 211A180 180 0 0 1 1099 211" opacity=".4"/>
+    <path d="M676 39h26m-13-13v26m441 0h26m-13-13v26"/>
+  </g>
+  <ellipse cx="1033" cy="274" rx="91" ry="27" fill="#091925" opacity=".65"/>
+  <ellipse cx="1033" cy="266" rx="76" ry="21" fill="#426378" stroke="#8bb4c8" stroke-width="2"/>
+  <path d="M957 250v15c0 28 152 28 152 0v-15" fill="#34516b"/>
+  <ellipse cx="1033" cy="250" rx="76" ry="20" fill="#dbeaf0"/>
+  <path d="M985 250L993 213H1073L1081 250C1073 267 993 267 985 250Z" fill="#2b485a"/>
+  <path d="M991 238Q1033 255 1075 238" fill="none" stroke="#6adaaf" stroke-width="3"/>
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M1033 210L936 74 806 117" stroke="#061a2c" stroke-width="63"/>
+    <path d="M1033 210L936 74" stroke="#bed4e0" stroke-width="50"/>
+    <path d="M935 74L806 117" stroke="#b5ccda" stroke-width="43"/>
+    <path d="M932 62L806 105M947 69L1040 201" stroke="#f4f8fa" stroke-width="9" opacity=".85"/>
+    <path d="M806 117V157" stroke="#cbdde7" stroke-width="37"/>
+    <path d="M806 145V165" stroke="#183b51" stroke-width="46" stroke-linecap="butt"/>
+    <path d="M782 171H830" stroke="#90adbf" stroke-width="15"/>
+    <path d="M790 178L767 197V224M822 178L845 197V224" stroke="#081827" stroke-width="13"/>
+    <path d="M790 178L767 197V222M822 178L845 197V222" stroke="#d8ecf1" stroke-width="4"/>
+  </g>
+  <use xlink:href="#joint" transform="translate(1033 211) scale(1.13)"/>
+  <use xlink:href="#joint" transform="translate(936 74)"/>
+  <use xlink:href="#joint" transform="translate(806 117) scale(.83)"/>
+  <ellipse cx="807" cy="277" rx="70" ry="20" fill="#061928" opacity=".67"/>
+  <ellipse cx="807" cy="276" rx="89" ry="29" fill="none" stroke="#5ae1ba" stroke-dasharray="7 5"/>
+  <path d="M833 239C870 225 862 268 833 262" fill="none" stroke="#f7b15c" stroke-width="8"/>
+  <path d="M779 231L784 268C785 281 828 281 829 268L834 231Z" fill="#ef9a51"/>
+  <ellipse cx="806.5" cy="231" rx="28" ry="9" fill="#ffe0a9"/>
+  <ellipse cx="806.5" cy="231" rx="22" ry="5.5" fill="#9e5326"/>
+  <path d="M790 244l2 20" stroke="#ffcf92" stroke-width="5" stroke-linecap="round"/>
+</svg>

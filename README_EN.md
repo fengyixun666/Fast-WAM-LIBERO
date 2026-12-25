@@ -1,8 +1,12 @@
-# Fast-WAM · When is predicting future video worth the wait?
+[![Fast-WAM on LIBERO. 1,943 of 2,000 successful rollouts across 40 tasks.](assets/libero-study.svg)](https://fengyixun666.github.io/Fast-WAM-LIBERO/)
 
-[中文](README.md) · [Engineering log](docs/engineering.md) · [Attention paths](docs/architecture.md) · [Videos](docs/media.md) · [Reproduction](docs/reproduction.md)
+**[Project overview ↗](https://fengyixun666.github.io/Fast-WAM-LIBERO/)**　 / 　**[Explore results ↗](https://fengyixun666.github.io/Fast-WAM-LIBERO/report.html)**　 / 　**[Watch videos ↗](https://fengyixun666.github.io/Fast-WAM-LIBERO/showcase.html)**　 / 　[中文](README.md)
 
-I evaluated the released Fast-WAM policy on 40 LIBERO tasks. It completed **1,943 of 2,000 trials (97.15%)**. A second experiment asked how much a robot gains by generating a video of the future before committing to an action.
+# Is future video worth generating before each action plan?
+
+I reproduced Fast-WAM on **2,000 rollouts** across four LIBERO suites. I then used a separate Optional-IDM checkpoint to isolate two inference modes and paired their outcomes by initial state. Explicit video prediction yielded **one additional success in 200 pairs**, with **3.21×** the mean latency per model call.
+
+## Two 9/10 scores hide different failures
 
 <p align="center">
   <a href="https://raw.githubusercontent.com/fengyixun666/Fast-WAM-LIBERO/main/assets/media/mug-pudding.mp4"><img src="assets/media/paired.gif" width="840" alt="White mug and chocolate pudding. Rows are initializations 2 and 9. The two modes fail on opposite trials."></a>
@@ -10,7 +14,7 @@ I evaluated the released Fast-WAM policy on 40 LIBERO tasks. It completed **1,94
 
 *Place the mug on the plate, then the pudding to its right. The first-frame policy succeeds in the top row, the video-conditioned policy in the bottom row. Click any preview for the full clip.*
 
-Both modes scored 9/10 on this task. Matching runs by task and initial state revealed different failures. I extended that comparison to 200 pairs across Goal and Long.
+The two reversals cancel out on Long task 6. To see how often that happened, I joined the Goal and Long outcomes by suite, task and initialization ID.
 
 ## Eleven pairs changed outcome
 
@@ -21,7 +25,9 @@ Both modes used the same Optional-IDM checkpoint and a sampling shift of 1. The 
 | Current frame | 97/100 | 95/100 | **192/200** | **132.19 ms** |
 | Generate future video first | 97/100 | 96/100 | **193/200** | **424.31 ms** |
 
-Explicit video prediction recovered six failures and lost five successes. **One additional success came with a 3.21× ratio in measured latency.** I would start with the first-frame policy for this workload. Timings use separate A800 runs with precomputed text embeddings.
+**I would start with the first-frame policy.** Both modes succeeded in 187 pairs and failed in two. Explicit video prediction recovered six failures, lost five successes and cost roughly 292 ms more per call. Repeating the eleven affected initializations would help identify which gains persist.
+
+*Separate A800 runs with cached text and ten action denoising steps. [Profiling details](docs/engineering.md).*
 
 ![Paired outcomes and mean latency](assets/overview.svg)
 
@@ -45,9 +51,20 @@ Allow the current frame to read the future and a two-layer path can leak future 
 
 ## Reproducing LIBERO and profiling the model
 
-I ran 50 trials per task with sampling shift 5.0. Resuming with four workers duplicated 19 recordings for a partially completed task. Joining on suite, task and trial ID reconciled 2,019 recordings with 2,000 scored outcomes. Long accounted for 26 of the 57 failures.
+I ran 50 trials per task with the original checkpoint and `sigma_shift=5.0`. The policy completed **1,943 of 2,000 rollouts (97.15%)**. Long accounted for 26 of 57 failures.
+
+<details>
+<summary>Why did 2,000 rollouts produce 2,019 videos?</summary>
+
+The evaluator saves individual videos but records results after a full task. When I resumed with four workers, Spatial task 4 restarted after 19 trials. Joining on suite, task and trial ID identified the extra recordings for indices 0–18. Scores come from the final task records.
+
+[Audit script](tools/audit_recordings.py) · [Video manifest](data/recordings.csv) · [Protocol](docs/evaluation.md)
+
+</details>
 
 ![Start and end frames from four suites](assets/media/suites.jpg)
+
+### Visual reuse and compilation
 
 I used CUDA events on an A800 with five warm-ups and 20 measurements per function. The native checkpoint generated 32 actions with ten denoising steps.
 
@@ -55,13 +72,14 @@ I used CUDA events on an A800 with five warm-ups and 20 measurements per functio
 |---|---|---:|---:|
 | Recompute visuals → reuse first-frame K/V | Video and action core | 850.69 → 468.34 ms | **1.82×** |
 | Compile the cached path | Same core | 468.34 → 75.78 ms | **6.18×** |
+| Compile action denoising | Ten action updates | 426.20 → 59.57 ms | **7.16×** |
 | Compile with K/V active on both sides | Full model call with cached text | 484.85 → 92.38 ms | **5.25×** |
 
-A single visual pass supplies the K/V tensors for all ten action updates. Compilation optimizes each pass and can reduce launch overhead through CUDA Graphs. Action denoising alone fell from 426.20 to 59.57 ms. Combining caching and compilation accelerated the core **11.23×**. [Measurements](data/timing.csv) · [Profiler](tools/profile_latency.py) · [Run history](docs/engineering.md)
+A single visual pass supplies the K/V tensors for all ten action updates. Compilation optimizes each pass and can reduce launch overhead through CUDA Graphs. Combining caching and compilation accelerated the core **11.23×**. [Measurements](data/timing.csv) · [Profiler](tools/profile_latency.py) · [Run history](docs/engineering.md)
 
 ## 1,400 additional trials on Goal and Long
 
-Seven settings each used 200 trials. The reference reused the same two suites from the pilot.
+Denoising determines how often the model refines a plan. Replanning determines how many actions the robot takes before looking again. I varied both parameters and the sampling shift in separate sweeps. Seven settings each used 200 trials. The reference reused the same two suites from the pilot.
 
 ![Denoising and replanning sweeps](assets/tradeoffs.svg)
 
@@ -82,6 +100,8 @@ Seven settings each used 200 trials. The reference reused the same two suites fr
 *Trial 5. Forecasts above, simulator observations below. Each prediction window compares up to three frames at offsets 0, 4 and 8. The mean PSNR of 30.55 dB includes the current observation. The simulator judges placement.*
 
 ## Recompute the results
+
+[Setup and checkpoints](docs/reproduction.md) · [Run history](docs/engineering.md) · [Attention paths](docs/architecture.md) · [Video index](docs/media.md)
 
 ```bash
 python -m fastwam_eval
